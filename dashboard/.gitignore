@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+static/capture.jpg
+static/plate_crop.jpg
+static/motion_ref.jpg

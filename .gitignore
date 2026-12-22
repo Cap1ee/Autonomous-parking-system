@@ -18,3 +18,8 @@ __pycache__/
 
 # Backups
 *_backup*.py
+
+# Local display state, database backups and Windows folder metadata
+display/state.json
+*.db.bak*
+desktop.ini

@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KDU SmartPark Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A101C;--panel:#121A2A;--line:#24314A;--line-soft:#1B2438;--text:#E7ECF3;--text-muted:#8B96AC;--text-faint:#6C7A98;--warning:#DDA53B;--warning-dim:#DDA53B1F;--accent:#3FC7AC;--accent-dim:#3FC7AC26;--free:#34B172;--free-dim:#34B17222;--occupied:#E2604F;--dean:#9A8CF8;--radius-sm:3px;--radius-md:5px;--font-display:'Space Grotesk',system-ui,sans-serif;--font-mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,monospace}
+*{box-sizing:border-box}
+body{font-family:var(--font-mono);background:var(--bg);background-image:radial-gradient(circle at 15% 10%,#16223a80 0%,transparent 45%),radial-gradient(circle at 85% 90%,#14213280 0%,transparent 40%);color:var(--text);margin:0;padding:28px;font-size:20px;line-height:1.6}
+h1,h2{font-family:var(--font-display);margin:0;letter-spacing:-.01em}
+.console{max-width:1280px;margin:0 auto}
+.console-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;padding-bottom:22px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:34px;height:34px;border-radius:var(--radius-md);background:var(--accent-dim);border:1px solid var(--accent);color:var(--accent);font-family:var(--font-display);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.brand h1{font-size:30px;font-weight:700}
+.brand .subtitle{margin:2px 0 0;font-size:15px;color:var(--text-muted)}
+.header-right{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.status-pill{display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px 7px 10px;font-size:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot.online{background:var(--free);animation:pulse 2s infinite}
+.dot.offline{background:var(--occupied)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,177,114,.55)}70%{box-shadow:0 0 0 6px rgba(52,177,114,0)}100%{box-shadow:0 0 0 0 rgba(52,177,114,0)}}
+.last-updated{font-size:11px;color:var(--text-faint)}
+.nav-link{font-size:12px;color:var(--text-muted);text-decoration:none;border:1px solid var(--line);padding:7px 12px;border-radius:var(--radius-md);transition:color .15s,border-color .15s}
+.nav-link:hover{color:var(--accent);border-color:var(--accent)}
+.outage-banner{display:flex;align-items:center;gap:10px;background:var(--warning-dim);border:1px solid var(--warning);color:#F3D9A8;border-radius:var(--radius-md);padding:10px 16px;font-size:12px;margin-bottom:18px}
+.outage-banner[hidden]{display:none}
+.outage-dot{width:7px;height:7px;border-radius:50%;background:var(--warning);flex-shrink:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-md);padding:20px}
+.panel-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px}
+.panel-header h2{font-size:20px;font-weight:600}
+.panel-meta{font-size:12px;color:var(--text-muted)}
+.map-legend{display:flex;align-items:center;gap:14px}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-muted)}
+.legend-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.legend-dot.free{background:var(--free);box-shadow:0 0 4px var(--free)}
+.legend-dot.reserved{background:var(--warning);box-shadow:0 0 4px var(--warning)}
+.legend-dot.occupied{background:var(--occupied);box-shadow:0 0 4px var(--occupied)}
+.legend-dot.dean{background:var(--dean);box-shadow:0 0 4px var(--dean)}
+.console-grid{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:18px;align-items:start}
+.sidebar{display:flex;flex-direction:column;gap:18px}
+
+/* ---------- Site map (detailed architectural smart-lot view) ---------- */
+.layout-wrap{position:relative;background:radial-gradient(circle at 22% 18%,#232F44 0%,transparent 52%),radial-gradient(circle at 82% 80%,#1B2536 0%,transparent 48%),linear-gradient(160deg,#171F2E 0%,#111723 55%,#0C111A 100%);border:1px solid #2A3852;border-radius:16px;padding:14px 10px;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 45px rgba(6,10,18,.75),0 10px 28px rgba(0,0,0,.4)}
+.layout-wrap::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.038) 1px,transparent 0),linear-gradient(to right,rgba(255,255,255,.012) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.012) 1px,transparent 1px);background-size:16px 16px,64px 64px,64px 64px;pointer-events:none;z-index:0}
+.layout-wrap svg{position:relative;z-index:1;width:100%;height:auto;display:block}
+.corner-greenery{position:absolute;width:38px;height:38px;pointer-events:none;border-radius:50%;background:radial-gradient(circle at 30% 30%,#4CA65A 0 36%,transparent 38%),radial-gradient(circle at 68% 25%,#398847 0 35%,transparent 37%),radial-gradient(circle at 35% 68%,#2E723A 0 40%,transparent 42%),radial-gradient(circle at 72% 68%,#429650 0 36%,transparent 38%),radial-gradient(circle at 50% 50%,#347E41 0 54%,rgba(16,42,22,.65) 68%,transparent 72%);filter:drop-shadow(0 4px 8px rgba(0,0,0,.55));opacity:.92;z-index:2}
+.corner-greenery.top-left{top:10px;left:10px}.corner-greenery.bottom-left{bottom:10px;left:10px}
+.rd-curb{fill:#2D374A;stroke:#475670;stroke-width:2;stroke-linejoin:round;filter:drop-shadow(0 4px 10px rgba(0,0,0,.55))}
+.rd{fill:url(#tarmac-grad)}
+.rd-tex{fill:url(#asphalt-grain);opacity:.35;pointer-events:none}
+.rd-inner-line{fill:none;stroke:rgba(255,255,255,.1);stroke-width:1;stroke-linejoin:round}
+.rd-double-yellow{fill:none;stroke:#DDA53B;stroke-width:1;opacity:.45;stroke-dasharray:24 6}
+.dash{fill:none;stroke:#CBD5E1;stroke-width:2;stroke-dasharray:8 8;opacity:.7;stroke-linecap:round}
+.lane-arrow{fill:rgba(203,213,225,.28)}
+.rd-stencil{fill:rgba(203,213,225,.22);font:700 8.5px var(--font-display);letter-spacing:.16em;text-anchor:middle}
+.bay-surface{fill:url(#courtyard-grad)}
+.bay-pavers{fill:url(#paver-grid);opacity:.4}
+.bay{fill:none;stroke:#94A3B8;stroke-width:2;stroke-dasharray:9 7;opacity:.62;stroke-linecap:round}
+.walkway{fill:url(#walkway-grad);stroke:rgba(148,163,184,.2);stroke-width:.8}
+.planter{fill:#14261D;stroke:#2B4C38;stroke-width:1.2;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+.zh-pill{fill:rgba(15,23,42,.88);stroke:rgba(148,163,184,.3);stroke-width:1;filter:drop-shadow(0 2px 5px rgba(0,0,0,.45))}
+.zh{fill:#F8FAFC;font:700 14px var(--font-display);letter-spacing:.04em;text-anchor:middle}
+.zline{stroke:var(--accent);stroke-width:2;stroke-linecap:round;opacity:.88}
+.lbl{fill:#CBD5E1;font:600 11px var(--font-mono);letter-spacing:.08em}
+.lbl-sub{fill:#94A3B8;font:500 8px var(--font-mono);letter-spacing:.1em}
+.lbl-badge{fill:rgba(15,23,42,.9);stroke:rgba(255,255,255,.18);stroke-width:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+.chip{fill:rgba(10,16,28,.92);stroke:rgba(255,255,255,.26);stroke-width:1.1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.chip-t{fill:#F8FAFC;font:700 12px var(--font-display);letter-spacing:.08em;text-anchor:middle}
+.temple{fill:url(#temple-outer-grad);stroke:rgba(243,217,168,.58);stroke-width:1.4;stroke-dasharray:5 3;filter:drop-shadow(0 6px 12px rgba(0,0,0,.5))}
+.temple-inner{fill:url(#temple-inner-grad);stroke:rgba(243,217,168,.36);stroke-width:1}
+.temple-ridge{stroke:rgba(243,217,168,.3);stroke-width:1.1;fill:none}
+.temple-t{fill:#FEF3C7;font:600 14px var(--font-display);letter-spacing:.04em;text-anchor:middle}
+/* slot boxes: architectural bay cards + vehicle silhouette + wheel stop + glowing sensor strip */
+.slot .bg{fill:url(#slot-free-grad);stroke:rgba(52,177,114,.4);stroke-width:1.1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.42));transition:fill .25s,stroke .25s}
+.slot.occupied .bg{fill:url(#slot-occ-grad);stroke:rgba(226,96,79,.5)}
+.slot.reserved .bg{fill:url(#slot-res-grad);stroke:rgba(221,165,59,.52)}
+.slot.dean .bg{stroke:rgba(154,140,248,.65);stroke-width:1.35}
+.slot .stall-bay{fill:none;stroke:rgba(255,255,255,.07);stroke-width:1;stroke-dasharray:3 3}
+.slot .corner-tick{fill:none;stroke:rgba(255,255,255,.22);stroke-width:1.2;stroke-linecap:round}
+.slot.dean .corner-tick{stroke:rgba(154,140,248,.55)}
+.slot .wheel-stop{fill:#334155;stroke:rgba(255,255,255,.18);stroke-width:.6}
+.slot.free .wheel-stop{stroke:rgba(52,177,114,.35)}
+.slot.occupied .wheel-stop{fill:#472A2E;stroke:rgba(226,96,79,.4)}
+.slot.reserved .wheel-stop{fill:#463922;stroke:rgba(221,165,59,.4)}
+.slot .car-sil{opacity:0;transition:opacity .25s;pointer-events:none}
+.slot.occupied .car-sil{opacity:.22}
+.slot.reserved .car-sil{opacity:.12}
+.slot .bd{fill:#34B172;opacity:.88;transition:fill .2s}
+.slot.occupied .bd{fill:#E2604F}
+.slot.reserved .bd{fill:#DDA53B}
+.slot.dean .bd{fill:#9A8CF8}
+.slot .strip{fill:#090E18;stroke:rgba(255,255,255,.15);stroke-width:.75}
+.slot .led{fill:#34B172;filter:drop-shadow(0 0 3px #34B172);transition:fill .2s}
+.slot.occupied .led{fill:#E2604F;filter:drop-shadow(0 0 3px #E2604F)}
+.slot.reserved .led{fill:#DDA53B;filter:drop-shadow(0 0 3px #DDA53B)}
+.slot .cap{fill:#94A3B8;font:600 9px var(--font-mono);letter-spacing:.1em;text-anchor:middle}
+.slot.dean .cap{fill:#C4B5FD;font-weight:700}.slot.reserved .cap{fill:#FDE68A}
+.slot .sid{fill:#F8FAFC;font:700 27px var(--font-display);text-anchor:middle;filter:drop-shadow(0 2px 3px rgba(0,0,0,.65))}
+.slot .pl{fill:#34B172;font:600 10.5px var(--font-mono);text-anchor:middle;letter-spacing:.01em;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.slot.occupied .pl{fill:#FECACA;font-weight:500}
+.slot.reserved .pl{fill:#FDE68A;font-weight:600}
+.slot .pl.inferred{fill:#F6AD55 !important;font-weight:600}
+.slot .fb{cursor:pointer;outline:none}
+.slot .fb rect{fill:rgba(10,16,28,.9);stroke:#E2604F;stroke-width:1;transition:fill .15s,stroke .15s}
+.slot .fb text{fill:#FECACA;font:500 8.5px var(--font-mono);letter-spacing:-.01em;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.slot .fb:hover rect,.slot .fb:focus-visible rect{fill:#E2604F}
+.slot .fb:hover text,.slot .fb:focus-visible text{fill:#0A101C;font-weight:600}
+
+/* ---------- Occupancy summary (telemetry gauge + zone cards) ---------- */
+.summary-panel{position:relative;background:radial-gradient(circle at 88% 12%,rgba(63,199,172,.08) 0%,transparent 48%),linear-gradient(165deg,#151F32 0%,#101827 60%,#0D1422 100%);border:1px solid #2A3852;border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 8px 24px rgba(0,0,0,.3)}
+.summary-panel .panel-header{margin-bottom:14px;align-items:center}
+.lot-cap-badge{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:rgba(52,177,114,.14);color:#34B172;border:1px solid rgba(52,177,114,.35)}
+.lot-cap-badge.limited{background:rgba(221,165,59,.14);color:#FDE68A;border-color:rgba(221,165,59,.4)}
+.lot-cap-badge.full{background:rgba(226,96,79,.16);color:#FECACA;border-color:rgba(226,96,79,.45)}
+.lot-cap-dot{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 5px currentColor}
+.hero-stat-wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;background:rgba(10,16,28,.55);border:1px solid rgba(148,163,184,.16);border-radius:10px;padding:14px 16px;margin-bottom:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+.hero-stat{display:flex;align-items:baseline;gap:6px;margin:0;padding:0;border:none}
+.hero-stat-col{display:flex;flex-direction:column;gap:4px}
+.hero-eyebrow{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-faint);font-weight:600}
+.hero-number{font-family:var(--font-display);font-size:44px;font-weight:700;color:var(--accent);line-height:1;text-shadow:0 0 18px rgba(63,199,172,.28)}
+.hero-unit{font-size:15px;color:var(--text-muted);font-weight:500}
+.occ-ring-box{position:relative;width:68px;height:68px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.occ-ring-box svg{width:68px;height:68px;transform:rotate(-90deg)}
+.occ-ring-bg{fill:none;stroke:#1E293B;stroke-width:6}
+.occ-ring-fg{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;stroke-dasharray:175.9;stroke-dashoffset:0;transition:stroke-dashoffset .4s ease,stroke .3s ease;filter:drop-shadow(0 0 4px rgba(63,199,172,.35))}
+.occ-ring-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.occ-ring-pct{font-family:var(--font-display);font-size:13px;font-weight:700;color:#F8FAFC}
+.occ-ring-sub{font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-faint)}
+.occ-mini-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.occ-mini-pill{display:flex;align-items:center;justify-content:space-between;background:rgba(15,23,42,.65);border:1px solid rgba(148,163,184,.14);border-radius:7px;padding:6px 9px;font-size:11px}
+.occ-mini-left{display:flex;align-items:center;gap:5px;color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+.occ-mini-val{font-family:var(--font-display);font-weight:700;font-size:13px;color:var(--text)}
+.zone-bar{background:rgba(15,23,42,.62);border:1px solid rgba(148,163,184,.15);border-radius:9px;padding:11px 13px;margin-bottom:10px;transition:border-color .2s,background .2s}
+.zone-bar:hover{border-color:rgba(63,199,172,.32);background:rgba(15,23,42,.82)}
+.zone-bar:last-child{margin-bottom:0}
+.zone-bar-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:8px}
+.zone-bar-label{display:flex;justify-content:space-between;align-items:baseline;width:100%;font-size:14px;margin:0}
+.zone-title-grp{display:flex;align-items:center;gap:7px}
+.zone-title-grp span:first-child{color:#F8FAFC;font-family:var(--font-display);font-weight:600;font-size:14.5px}
+.zone-sub-tag{font-size:9.5px;color:var(--text-faint);letter-spacing:.04em}
+.zone-count-badge{font-size:11.5px;font-weight:600;color:var(--accent)}
+.zone-meta-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;gap:8px}
+.zone-slot-pills{display:inline-flex;align-items:center;gap:5px}
+.zone-slot-chip{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:17px;padding:0 5px;border-radius:4px;font-size:9.5px;font-weight:600;background:rgba(52,177,114,.14);color:#34B172;border:1px solid rgba(52,177,114,.35);transition:all .2s}
+.zone-slot-chip.occupied{background:rgba(226,96,79,.16);color:#FECACA;border-color:rgba(226,96,79,.45)}
+.zone-slot-chip.reserved{background:rgba(221,165,59,.16);color:#FDE68A;border-color:rgba(221,165,59,.45)}
+.zone-slot-chip.dean{box-shadow:inset 0 0 0 1px rgba(154,140,248,.6)}
+.zone-bar-track{position:relative;height:7px;background:#0B111D;border:1px solid rgba(255,255,255,.06);border-radius:999px;overflow:hidden}
+.zone-bar-track::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 33%,rgba(15,23,42,.85) 33%,rgba(15,23,42,.85) 34%,transparent 34%,transparent 66%,rgba(15,23,42,.85) 66%,rgba(15,23,42,.85) 67%,transparent 67%);pointer-events:none}
+.zone-bar-fill{height:100%;background:linear-gradient(90deg,#34B172,#3FC7AC);border-radius:999px;transition:width .35s ease,background .3s ease;width:0;box-shadow:0 0 8px rgba(63,199,172,.35)}
+
+/* ---------- Capture panel ---------- */
+.capture-img{width:100%;display:block;border-radius:var(--radius-sm);border:1px solid var(--line);margin-bottom:10px;background:var(--bg)}
+.capture-caption{font-size:11px;color:var(--text-faint);margin:0}
+
+/* ---------- Activity table ---------- */
+.activity-panel{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line-soft);white-space:nowrap}
+th{color:var(--text-faint);font-weight:500;font-size:13px}
+td{color:var(--text-muted)}td:nth-child(2){color:var(--text)}
+td:nth-child(2){font-size:17px;font-weight:600}
+tbody tr:hover td{color:var(--text)}tbody tr:last-child td{border-bottom:none}
+.action-tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;letter-spacing:.03em;text-transform:uppercase}
+.action-tag.entry{background:var(--free-dim);color:var(--free)}
+.action-tag.exit{background:var(--line-soft);color:var(--text-muted)}
+@media(max-width:860px){body{padding:16px}.console-grid{grid-template-columns:1fr}.header-right{width:100%;justify-content:space-between}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.modal-overlay{position:fixed;inset:0;background:rgba(6,10,18,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal-overlay[hidden]{display:none}
+.modal-box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-md);padding:22px;max-width:320px;width:100%}
+.modal-box h3{font-family:var(--font-display);font-size:15px;font-weight:600;margin:0 0 8px}
+.modal-box p{font-size:12px;color:var(--text-muted);margin:0 0 20px}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px}
+.modal-btn{font-family:var(--font-mono);font-size:12px;padding:8px 14px;border-radius:var(--radius-md);cursor:pointer;transition:background .15s,color .15s}
+.modal-btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text-muted)}
+.modal-btn.ghost:hover{color:var(--text);border-color:var(--text-muted)}
+.modal-btn.danger{background:transparent;border:1px solid var(--occupied);color:var(--occupied)}
+.modal-btn.danger:hover{background:var(--occupied);color:#0A101C}
+</style>
+</head>
+<body>
+
+<div class="console">
+
+    <header class="console-header">
+        <div class="brand">
+            <div class="brand-mark">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M4 15.5c1.4-2.6 3.6-4 8-4s6.6 1.4 8 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    <path d="M3 15.5h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    <circle cx="7.5" cy="17.3" r="1.3" stroke="currentColor" stroke-width="1.3"/>
+                    <circle cx="16.5" cy="17.3" r="1.3" stroke="currentColor" stroke-width="1.3"/>
+                    <path d="M12 11.5V8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M10.3 8h3.4v1.6a1.7 1.7 0 0 1-1.7 1.7 1.7 1.7 0 0 1-1.7-1.7V8Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+                    <path d="M11 6.3v1.4M13 6.3v1.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div>
+                <h1>KDU SmartPark</h1>
+                <p class="subtitle">Live parking console</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="status-pill" id="sensor-pill">
+                <span class="dot offline" id="sensor-dot"></span>
+                <span id="sensor-text">Sensors offline</span>
+                <span id="zone-badges" style="display:inline-flex;gap:4px;margin-left:4px;"></span>
+            </div>
+            <div class="status-pill" id="status-bar">
+                <span class="dot offline" id="status-dot"></span>
+                <span id="status-text">Checking ANPR status…</span>
+            </div>
+            <span class="last-updated" id="last-updated"></span>
+            <a class="nav-link" href="/whitelist">Manage whitelist</a>
+        </div>
+    </header>
+
+    <div class="outage-banner" id="outage-banner" role="alert" hidden>
+        <span class="outage-dot"></span>
+        <span>Live backend unreachable — the map below is showing placeholder data, not real occupancy.</span>
+    </div>
+
+    <main class="console-grid">
+
+        <section class="panel map-panel">
+            <div class="panel-header">
+                <h2>Site map</h2>
+                <div class="map-legend">
+                    <span class="legend-item"><span class="legend-dot free"></span>Free</span>
+                    <span class="legend-item"><span class="legend-dot reserved"></span>Reserved</span>
+                    <span class="legend-item"><span class="legend-dot occupied"></span>Occupied</span>
+                    <span class="legend-item"><span class="legend-dot dean"></span>Dean slot</span>
+                    <span class="panel-meta" id="counter-text">Loading…</span>
+                </div>
+            </div>
+
+            <div class="layout-wrap">
+                <div class="corner-greenery top-left"></div>
+                <div class="corner-greenery bottom-left"></div>
+                <svg viewBox="0 0 780 650" role="img" aria-label="Car park floor plan with 9 slots in zones A, B and C">
+                    <defs>
+                        <linearGradient id="tarmac-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#273144"/>
+                            <stop offset="50%" stop-color="#1E2636"/>
+                            <stop offset="100%" stop-color="#171E2B"/>
+                        </linearGradient>
+                        <linearGradient id="courtyard-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#1C2536" stop-opacity="0.78"/>
+                            <stop offset="100%" stop-color="#131A26" stop-opacity="0.92"/>
+                        </linearGradient>
+                        <linearGradient id="walkway-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#283347" stop-opacity="0.75"/>
+                            <stop offset="100%" stop-color="#1E2738" stop-opacity="0.75"/>
+                        </linearGradient>
+                        <linearGradient id="fom-roof-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#91363C"/>
+                            <stop offset="49%" stop-color="#78292F"/>
+                            <stop offset="51%" stop-color="#5E1E23"/>
+                            <stop offset="100%" stop-color="#481519"/>
+                        </linearGradient>
+                        <linearGradient id="foe-roof-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#A38218"/>
+                            <stop offset="49%" stop-color="#876B0F"/>
+                            <stop offset="51%" stop-color="#6C5409"/>
+                            <stop offset="100%" stop-color="#544006"/>
+                        </linearGradient>
+                        <linearGradient id="temple-outer-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#2F384C" stop-opacity="0.88"/>
+                            <stop offset="100%" stop-color="#1C2230" stop-opacity="0.95"/>
+                        </linearGradient>
+                        <linearGradient id="temple-inner-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#524535" stop-opacity="0.85"/>
+                            <stop offset="100%" stop-color="#2E261E" stop-opacity="0.94"/>
+                        </linearGradient>
+                        <linearGradient id="slot-free-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#1E3533"/>
+                            <stop offset="100%" stop-color="#132223"/>
+                        </linearGradient>
+                        <linearGradient id="slot-occ-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#3F2227"/>
+                            <stop offset="100%" stop-color="#27151A"/>
+                        </linearGradient>
+                        <linearGradient id="slot-res-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#3E321E"/>
+                            <stop offset="100%" stop-color="#261F13"/>
+                        </linearGradient>
+                        <linearGradient id="anpr-beam" x1="0%" y1="0%" x2="100%" y2="50%">
+                            <stop offset="0%" stop-color="#3FC7AC" stop-opacity="0.32"/>
+                            <stop offset="100%" stop-color="#3FC7AC" stop-opacity="0"/>
+                        </linearGradient>
+                        <radialGradient id="lamp-glow" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.22"/>
+                            <stop offset="45%" stop-color="#3FC7AC" stop-opacity="0.06"/>
+                            <stop offset="100%" stop-color="#0A101C" stop-opacity="0"/>
+                        </radialGradient>
+                        <pattern id="roof-ribs" width="10" height="10" patternUnits="userSpaceOnUse">
+                            <line x1="0" y1="0" x2="10" y2="0" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+                        </pattern>
+                        <pattern id="paver-grid" width="14" height="14" patternUnits="userSpaceOnUse">
+                            <path d="M 14 0 L 0 0 0 14" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="0.8"/>
+                        </pattern>
+                        <pattern id="asphalt-grain" width="8" height="8" patternUnits="userSpaceOnUse">
+                            <circle cx="2" cy="2" r="0.6" fill="rgba(255,255,255,0.08)"/>
+                            <circle cx="6" cy="5" r="0.5" fill="rgba(0,0,0,0.25)"/>
+                            <circle cx="3" cy="7" r="0.4" fill="rgba(255,255,255,0.05)"/>
+                        </pattern>
+                        <pattern id="hazard-stripe" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                            <rect width="5" height="10" fill="#DDA53B"/>
+                            <rect x="5" width="5" height="10" fill="#182030"/>
+                        </pattern>
+                        <filter id="bldg-shadow" x="-12%" y="-6%" width="130%" height="115%">
+                            <feDropShadow dx="5" dy="7" stdDeviation="6" flood-color="#04070E" flood-opacity="0.65"/>
+                        </filter>
+                        <filter id="tree-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feDropShadow dx="2" dy="4" stdDeviation="3" flood-color="#04070E" flood-opacity="0.55"/>
+                        </filter>
+                        <!-- Reusable botanical tree canopy -->
+                        <g id="tree-canopy">
+                            <circle cx="0" cy="0" r="14" fill="#1E4E2B" stroke="rgba(123,203,104,0.3)" stroke-width="0.8"/>
+                            <circle cx="-4" cy="-3" r="9" fill="#2A6B3B"/>
+                            <circle cx="5" cy="-2" r="8" fill="#255E34"/>
+                            <circle cx="1" cy="5" r="8.5" fill="#2E7540"/>
+                            <circle cx="-2" cy="-1" r="5" fill="#3E9152"/>
+                            <path d="M0,0 L-5,-4 M0,0 L5,-2 M0,0 L1,6 M0,0 L-4,4" stroke="rgba(16,42,22,0.45)" stroke-width="0.9" stroke-linecap="round"/>
+                            <circle cx="0" cy="0" r="1.5" fill="#52B068"/>
+                        </g>
+                        <!-- Reusable streetlamp pole + halo -->
+                        <g id="lamp-post">
+                            <circle cx="0" cy="0" r="24" fill="url(#lamp-glow)"/>
+                            <rect x="-2.5" y="-2.5" width="5" height="5" rx="1" fill="#334155" stroke="#94A3B8" stroke-width="0.7"/>
+                            <circle cx="0" cy="0" r="1.6" fill="#FDE68A"/>
+                        </g>
+                    </defs>
+
+                    <!-- Compass Rose & Scale Bar (Top-Right Telemetry Header) -->
+                    <g transform="translate(728, 38)" opacity="0.88">
+                        <circle cx="0" cy="0" r="16" fill="rgba(15,23,42,0.85)" stroke="rgba(148,163,184,0.3)" stroke-width="1"/>
+                        <circle cx="0" cy="0" r="11.5" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="0.7" stroke-dasharray="2 2"/>
+                        <polygon points="0,-10 3,-2 0,-4 -3,-2" fill="#3FC7AC"/>
+                        <polygon points="0,10 2.5,2 0,4 -2.5,2" fill="#64748B"/>
+                        <text x="0" y="-12.5" fill="#3FC7AC" font-family="var(--font-mono)" font-size="7" font-weight="700" text-anchor="middle">N</text>
+                    </g>
+                    <g transform="translate(612, 32)" opacity="0.8">
+                        <text x="0" y="0" class="lbl-sub">SCALE 1:250</text>
+                        <path d="M0,6 H80 M0,3 V9 M40,4 V8 M80,3 V9" stroke="#64748B" stroke-width="1"/>
+                        <text x="0" y="16" class="lbl-sub" style="font-size:6.5px">0m</text>
+                        <text x="34" y="16" class="lbl-sub" style="font-size:6.5px">10m</text>
+                        <text x="70" y="16" class="lbl-sub" style="font-size:6.5px">20m</text>
+                    </g>
+
+                    <!-- Recessed Zone C & Temple paved courtyard -->
+                    <path class="bay-surface" d="M470,150H672V350H694V556H470Z"/>
+                    <path class="bay-pavers" d="M470,150H672V350H694V556H470Z"/>
+
+                    <!-- Campus Pedestrian Walkways & Breezeways -->
+                    <!-- Walkway between FOM & FOC and FOE (x=374..388) -->
+                    <rect class="walkway" x="374" y="150" width="14" height="480"/>
+                    <line x1="381" y1="154" x2="381" y2="626" stroke="rgba(255,255,255,0.07)" stroke-width="1" stroke-dasharray="4 6"/>
+                    <!-- Sidewalk apron along Zone A & FOM west facade -->
+                    <rect class="walkway" x="266" y="150" width="12" height="480" rx="2"/>
+                    <!-- Pedestrian plaza connecting North crossing to buildings -->
+                    <rect class="walkway" x="278" y="130" width="192" height="20" rx="2"/>
+                    <path d="M300,130 V150 M325,130 V150 M350,130 V150 M429,130 V150" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+                    <!-- Stepped stone footpath to Temple entrance -->
+                    <rect class="walkway" x="536" y="250" width="28" height="148" rx="2"/>
+                    <path d="M536,265 H564 M536,280 H564 M536,295 H564 M536,310 H564 M536,325 H564 M536,340 H564 M536,355 H564 M536,370 H564 M536,385 H564" stroke="rgba(243,217,168,0.14)" stroke-width="1"/>
+
+                    <!-- Courtyard Planter Island above Zone A (x=196..258, y=144..262) -->
+                    <rect class="planter" x="196" y="144" width="62" height="118" rx="8"/>
+                    <rect x="201" y="149" width="52" height="108" rx="5" fill="none" stroke="rgba(123,203,104,0.16)" stroke-width="1" stroke-dasharray="4 4"/>
+                    <g filter="url(#tree-shadow)">
+                        <use href="#tree-canopy" x="227" y="176"/>
+                        <use href="#tree-canopy" x="227" y="228" transform="scale(0.88) translate(31, 26)"/>
+                    </g>
+
+                    <!-- West Perimeter Landscaped Planter Bed (below Zone B, x=18..84, y=352..516) -->
+                    <rect class="planter" x="18" y="352" width="66" height="164" rx="8"/>
+                    <rect x="23" y="357" width="56" height="154" rx="5" fill="none" stroke="rgba(123,203,104,0.16)" stroke-width="1" stroke-dasharray="4 4"/>
+                    <g filter="url(#tree-shadow)">
+                        <use href="#tree-canopy" x="51" y="382"/>
+                        <use href="#tree-canopy" x="45" y="434" transform="scale(0.9) translate(5, 48)"/>
+                        <use href="#tree-canopy" x="51" y="484"/>
+                    </g>
+
+                    <!-- Seamless unified concrete road curb apron -->
+                    <path class="rd-curb" d="M100,650 V72 H754 V544 H700 V454 H470 V396 H700 V130 H188 V650 Z"/>
+
+                    <!-- Seamless dark tarmac roadway + asphalt grain -->
+                    <path class="rd" d="M104,650 V76 H750 V540 H704 V450 H470 V400 H704 V126 H184 V650 Z"/>
+                    <path class="rd-tex" d="M104,650 V76 H750 V540 H704 V450 H470 V400 H704 V126 H184 V650 Z"/>
+                    <path class="rd-inner-line" d="M106,648 V78 H748 V538 H706 V448 H472 V402 H706 V124 H182 V648"/>
+                    <!-- No-parking yellow curb line along inner building edge -->
+                    <path class="rd-double-yellow" d="M185,312 V128 H292 M358,128 H702 V398"/>
+
+                    <!-- Road Stop Bars, Stencils & Directional Flow Arrows -->
+                    <!-- Stop lines at crossing and exit gate -->
+                    <line x1="290" y1="79" x2="290" y2="100" stroke="#F8FAFC" stroke-width="2.5" opacity="0.75"/>
+                    <line x1="360" y1="102" x2="360" y2="123" stroke="#F8FAFC" stroke-width="2.5" opacity="0.75"/>
+                    <line x1="147" y1="542" x2="181" y2="542" stroke="#DDA53B" stroke-width="2" opacity="0.75"/>
+                    <text class="rd-stencil" x="245" y="94">SLOW</text>
+                    <text class="rd-stencil" x="415" y="117">SLOW</text>
+                    <text class="rd-stencil" x="124" y="602">IN</text>
+                    <text class="rd-stencil" x="164" y="602">OUT</text>
+
+                    <!-- Subtle lane flow arrows on dual-lane West avenue & Zone C bay -->
+                    <g class="lane-arrow">
+                        <path d="M124,420 l-5,9 h3.5 v11 h3 v-11 h3.5 z"/>
+                        <path d="M124,220 l-5,9 h3.5 v11 h3 v-11 h3.5 z"/>
+                        <path d="M164,240 l-5,-9 h3.5 v-11 h3 v11 h3.5 z"/>
+                        <path d="M164,440 l-5,-9 h3.5 v-11 h3 v11 h3.5 z"/>
+                        <path d="M585,414 l-8,4 l8,4 v-2.8 h12 v-2.4 h-12 z"/>
+                        <path d="M625,436 l8,-4 l-8,-4 v2.8 h-12 v2.4 h12 z"/>
+                    </g>
+
+                    <!-- Centerline dashes -->
+                    <path class="dash" d="M144,560V101H727V420"/>
+                    <path class="dash" d="M704,425H488" style="opacity:.45;stroke-dasharray:5 7"/>
+
+                    <!-- Pedestrian crossing (Zebra stripes, tactile paving & callout) -->
+                    <rect x="296" y="79" width="58" height="44" rx="3" fill="rgba(15,23,42,0.52)" stroke="rgba(221,165,59,0.45)" stroke-width="1" stroke-dasharray="3 3"/>
+                    <!-- Tactile blister strips on top/bottom curbs of crossing -->
+                    <rect x="300" y="73" width="50" height="3" rx="1" fill="#DDA53B" opacity="0.8"/>
+                    <rect x="300" y="126" width="50" height="3" rx="1" fill="#DDA53B" opacity="0.8"/>
+                    <g fill="#F8FAFC" opacity=".94" filter="drop-shadow(0 1px 2px rgba(0,0,0,0.5))">
+                        <rect x="300" y="84" width="50" height="5" rx="1"/>
+                        <rect x="300" y="92" width="50" height="5" rx="1"/>
+                        <rect x="300" y="100" width="50" height="5" rx="1"/>
+                        <rect x="300" y="108" width="50" height="5" rx="1"/>
+                        <rect x="300" y="116" width="50" height="5" rx="1"/>
+                    </g>
+                    <rect class="lbl-badge" x="264" y="51" width="122" height="21" rx="10.5"/>
+                    <circle cx="275" cy="61.5" r="3" fill="#DDA53B"/>
+                    <text class="lbl" x="330" y="65.5" text-anchor="middle">CROSSING LINE</text>
+
+                    <!-- FOM & FOC Building (278, 150, 96x480) -->
+                    <g filter="url(#bldg-shadow)">
+                        <rect x="278" y="150" width="96" height="480" rx="4" fill="url(#fom-roof-grad)" stroke="#B0484F" stroke-width="1.5"/>
+                        <rect x="278" y="150" width="96" height="480" rx="4" fill="url(#roof-ribs)"/>
+                        <!-- Inner parapet wall & hipped roof ridge geometry -->
+                        <rect x="283" y="155" width="86" height="470" rx="2" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+                        <path d="M278,150 L326,192 L374,150 M278,630 L326,588 L374,630 M326,192 V588" stroke="rgba(255,255,255,0.26)" stroke-width="1.4" fill="none"/>
+                        <!-- Structural roof purlins -->
+                        <path d="M283,240 H369 M283,310 H369 M283,470 H369 M283,540 H369" stroke="rgba(0,0,0,0.22)" stroke-width="1"/>
+                        <!-- Glazed skylight bays with mullions -->
+                        <g fill="rgba(15,23,42,0.48)" stroke="rgba(255,255,255,0.24)" stroke-width="0.8">
+                            <rect x="315" y="215" width="22" height="52" rx="2"/>
+                            <line x1="326" y1="215" x2="326" y2="267"/>
+                            <line x1="315" y1="241" x2="337" y2="241"/>
+                            <rect x="315" y="512" width="22" height="52" rx="2"/>
+                            <line x1="326" y1="512" x2="326" y2="564"/>
+                            <line x1="315" y1="538" x2="337" y2="538"/>
+                        </g>
+                        <!-- Rooftop Solar Array & HVAC Chiller Units -->
+                        <g opacity="0.85">
+                            <rect x="288" y="280" width="24" height="38" rx="1.5" fill="#17253B" stroke="#3B82F6" stroke-width="0.6"/>
+                            <path d="M288,292 H312 M288,305 H312 M300,280 V318" stroke="rgba(147,197,253,0.25)" stroke-width="0.6"/>
+                            <rect x="288" y="462" width="24" height="38" rx="1.5" fill="#17253B" stroke="#3B82F6" stroke-width="0.6"/>
+                            <path d="M288,474 H312 M288,487 H312 M300,462 V500" stroke="rgba(147,197,253,0.25)" stroke-width="0.6"/>
+                            <!-- HVAC twin fan units -->
+                            <rect x="342" y="286" width="18" height="28" rx="2" fill="#262F40" stroke="rgba(255,255,255,0.2)" stroke-width="0.7"/>
+                            <circle cx="351" cy="294" r="5" fill="#111723" stroke="rgba(255,255,255,0.2)" stroke-width="0.6"/>
+                            <circle cx="351" cy="306" r="5" fill="#111723" stroke="rgba(255,255,255,0.2)" stroke-width="0.6"/>
+                        </g>
+                    </g>
+                    <g transform="translate(326,390) rotate(-90)">
+                        <rect class="chip" x="-50" y="-13" width="100" height="26" rx="6"/>
+                        <text class="chip-t" y="4.5">FOM &amp; FOC</text>
+                    </g>
+
+                    <!-- FOE Building (388, 150, 82x480) -->
+                    <g filter="url(#bldg-shadow)">
+                        <rect x="388" y="150" width="82" height="480" rx="4" fill="url(#foe-roof-grad)" stroke="#CCA62E" stroke-width="1.5"/>
+                        <rect x="388" y="150" width="82" height="480" rx="4" fill="url(#roof-ribs)"/>
+                        <rect x="393" y="155" width="72" height="470" rx="2" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+                        <path d="M388,150 L429,188 L470,150 M388,630 L429,592 L470,630 M429,188 V592" stroke="rgba(255,255,255,0.26)" stroke-width="1.4" fill="none"/>
+                        <path d="M393,240 H465 M393,310 H465 M393,470 H465 M393,540 H465" stroke="rgba(0,0,0,0.22)" stroke-width="1"/>
+                        <!-- Glazed skylight bays -->
+                        <g fill="rgba(15,23,42,0.48)" stroke="rgba(255,255,255,0.24)" stroke-width="0.8">
+                            <rect x="419" y="215" width="20" height="52" rx="2"/>
+                            <line x1="429" y1="215" x2="429" y2="267"/>
+                            <line x1="419" y1="241" x2="439" y2="241"/>
+                            <rect x="419" y="512" width="20" height="52" rx="2"/>
+                            <line x1="429" y1="512" x2="429" y2="564"/>
+                            <line x1="419" y1="538" x2="439" y2="538"/>
+                        </g>
+                        <!-- Rooftop Solar Array & HVAC Units -->
+                        <g opacity="0.85">
+                            <rect x="397" y="282" width="20" height="36" rx="1.5" fill="#17253B" stroke="#3B82F6" stroke-width="0.6"/>
+                            <path d="M397,294 H417 M397,306 H417 M407,282 V318" stroke="rgba(147,197,253,0.25)" stroke-width="0.6"/>
+                            <rect x="441" y="464" width="18" height="28" rx="2" fill="#262F40" stroke="rgba(255,255,255,0.2)" stroke-width="0.7"/>
+                            <circle cx="450" cy="472" r="4.5" fill="#111723" stroke="rgba(255,255,255,0.2)" stroke-width="0.6"/>
+                            <circle cx="450" cy="484" r="4.5" fill="#111723" stroke="rgba(255,255,255,0.2)" stroke-width="0.6"/>
+                        </g>
+                    </g>
+                    <g transform="translate(429,390) rotate(-90)">
+                        <rect class="chip" x="-28" y="-13" width="56" height="26" rx="6"/>
+                        <text class="chip-t" y="4.5">FOE</text>
+                    </g>
+
+                    <!-- Breezeway Skybridge connecting FOM & FOC and FOE (x=374..388, y=372..408) -->
+                    <rect x="373" y="372" width="16" height="36" rx="2" fill="#334155" stroke="rgba(255,255,255,0.28)" stroke-width="1" filter="drop-shadow(0 3px 5px rgba(0,0,0,0.6))"/>
+                    <line x1="381" y1="373" x2="381" y2="407" stroke="rgba(63,199,172,0.45)" stroke-width="1.2"/>
+
+                    <!-- Temple Sanctuary Pavilion & Landscaped Shrine Courtyard (500, 160, 100x90) -->
+                    <g>
+                        <!-- Moonstone (Sandakada Pahana) semi-circular entrance step at south entrance -->
+                        <path d="M536,250 A14,10 0 0,0 564,250 Z" fill="#3B4254" stroke="#DDA53B" stroke-width="0.9" opacity="0.85"/>
+                        <path d="M541,250 A9,6 0 0,0 559,250 Z" fill="none" stroke="rgba(243,217,168,0.45)" stroke-width="0.7"/>
+                        <!-- Outer sanctuary terrace -->
+                        <rect class="temple" x="500" y="160" width="100" height="90" rx="5"/>
+                        <!-- Inner tiered hipped roof -->
+                        <rect class="temple-inner" x="509" y="168" width="82" height="74" rx="3"/>
+                        <rect x="518" y="176" width="64" height="58" rx="2" fill="none" stroke="rgba(243,217,168,0.2)" stroke-width="0.8"/>
+                        <path class="temple-ridge" d="M509,168 L534,192 M591,168 L566,192 M509,242 L534,218 M591,242 L566,218 M534,192 H566 V218 H534 Z"/>
+                        <!-- Corner oil-lamp / lantern pillars with warm glow -->
+                        <circle cx="505" cy="165" r="5" fill="url(#lamp-glow)"/>
+                        <circle cx="595" cy="165" r="5" fill="url(#lamp-glow)"/>
+                        <circle cx="505" cy="245" r="5" fill="url(#lamp-glow)"/>
+                        <circle cx="595" cy="245" r="5" fill="url(#lamp-glow)"/>
+                        <circle cx="505" cy="165" r="2.2" fill="#FDE68A" stroke="#DDA53B" stroke-width="0.6"/>
+                        <circle cx="595" cy="165" r="2.2" fill="#FDE68A" stroke="#DDA53B" stroke-width="0.6"/>
+                        <circle cx="505" cy="245" r="2.2" fill="#FDE68A" stroke="#DDA53B" stroke-width="0.6"/>
+                        <circle cx="595" cy="245" r="2.2" fill="#FDE68A" stroke="#DDA53B" stroke-width="0.6"/>
+                        <!-- Temple nameplate -->
+                        <rect x="517" y="193" width="66" height="22" rx="5" fill="rgba(10,16,28,0.88)" stroke="rgba(243,217,168,0.45)" stroke-width="1"/>
+                        <text class="temple-t" x="550" y="209">Temple</text>
+                    </g>
+
+                    <!-- Temple Courtyard Trees & Garden Benches -->
+                    <g filter="url(#tree-shadow)">
+                        <use href="#tree-canopy" x="634" y="184"/>
+                        <use href="#tree-canopy" x="646" y="218" transform="scale(0.82) translate(142, 48)"/>
+                        <use href="#tree-canopy" x="632" y="292" transform="scale(0.9) translate(70, 32)"/>
+                    </g>
+                    <!-- Courtyard stone benches -->
+                    <rect x="482" y="280" width="6" height="22" rx="1.5" fill="#334155" stroke="rgba(255,255,255,0.2)" stroke-width="0.6"/>
+                    <rect x="482" y="320" width="6" height="22" rx="1.5" fill="#334155" stroke="rgba(255,255,255,0.2)" stroke-width="0.6"/>
+
+                    <!-- Parking bay perimeter line -->
+                    <path class="bay" d="M470,150H672V350H694V388M694,462V556H470"/>
+
+                    <!-- Campus Streetlamp Nodes along Curbs -->
+                    <use href="#lamp-post" x="100" y="150"/>
+                    <use href="#lamp-post" x="100" y="340"/>
+                    <use href="#lamp-post" x="450" y="72"/>
+                    <use href="#lamp-post" x="700" y="260"/>
+                    <use href="#lamp-post" x="694" y="462"/>
+
+                    <!-- Entrance / Exit Security Booth, ANPR Camera & Boom Barrier Gate Assembly -->
+                    <!-- ANPR optical scan cone over Entry lane -->
+                    <polygon points="94,552 140,572 140,618 104,618" fill="url(#anpr-beam)"/>
+                    <!-- Induction loop sensors embedded in Entry & Exit lanes -->
+                    <rect x="111" y="572" width="24" height="18" rx="2" fill="none" stroke="rgba(52,177,114,0.45)" stroke-width="1" stroke-dasharray="3 2"/>
+                    <rect x="153" y="572" width="24" height="18" rx="2" fill="none" stroke="rgba(221,165,59,0.45)" stroke-width="1" stroke-dasharray="3 2"/>
+                    <!-- Security & ANPR Guardhouse Kiosk (left of entrance gate, x=52..92, y=546..584) -->
+                    <g filter="url(#tree-shadow)">
+                        <rect x="48" y="546" width="44" height="36" rx="4" fill="#1E293B" stroke="#475569" stroke-width="1.2"/>
+                        <rect x="52" y="550" width="36" height="28" rx="2" fill="#0F172A" stroke="rgba(63,199,172,0.35)" stroke-width="0.8"/>
+                        <text x="70" y="562" fill="#3FC7AC" font-family="var(--font-mono)" font-size="7.5" font-weight="700" text-anchor="middle">ANPR</text>
+                        <text x="70" y="572" fill="#94A3B8" font-family="var(--font-mono)" font-size="6.5" text-anchor="middle">GATE CTRL</text>
+                    </g>
+                    <!-- Boom barrier housing & hazard bars -->
+                    <rect x="104" y="556" width="80" height="8" rx="2" fill="rgba(15,23,42,0.72)"/>
+                    <rect x="104" y="558" width="80" height="4" rx="1" fill="url(#hazard-stripe)" stroke="#DDA53B" stroke-width="0.6"/>
+                    <rect x="97" y="552" width="8" height="16" rx="2" fill="#475569" stroke="#94A3B8" stroke-width="1"/>
+                    <rect x="183" y="552" width="8" height="16" rx="2" fill="#475569" stroke="#94A3B8" stroke-width="1"/>
+                    <circle cx="101" cy="560" r="2" fill="#34B172" filter="drop-shadow(0 0 3px #34B172)"/>
+                    <circle cx="187" cy="560" r="2" fill="#DDA53B" filter="drop-shadow(0 0 3px #DDA53B)"/>
+                    <!-- Center median island divider -->
+                    <rect x="141" y="544" width="6" height="60" rx="3" fill="#64748B" stroke="#CBD5E1" stroke-width="1"/>
+                    <rect x="142.5" y="548" width="3" height="12" rx="1" fill="#DDA53B"/>
+                    <rect x="142.5" y="588" width="3" height="12" rx="1" fill="#DDA53B"/>
+                    <text class="lbl" x="137" y="538" text-anchor="end">ENTRANCE</text>
+                    <text class="lbl" x="151" y="538">EXIT</text>
+                    <text class="lbl" x="124" y="624" text-anchor="middle" style="font-size:14px;fill:#34B172">&#9650;</text>
+                    <text class="lbl" x="164" y="624" text-anchor="middle" style="font-size:14px;fill:#DDA53B">&#9660;</text>
+
+                    <g id="zone-heads"></g>
+                    <g id="slots"></g>
+                </svg>
+            </div>
+        </section>
+
+        <aside class="sidebar">
+            <section class="panel summary-panel">
+                <div class="panel-header">
+                    <h2>Occupancy</h2>
+                    <span class="lot-cap-badge" id="lot-cap-badge"><span class="lot-cap-dot"></span><span id="lot-cap-text">Available</span></span>
+                </div>
+                <div class="hero-stat-wrap">
+                    <div class="hero-stat-col">
+                        <span class="hero-eyebrow">Available Capacity</span>
+                        <div class="hero-stat">
+                            <span class="hero-number" id="hero-free">—</span>
+                            <span class="hero-unit">/ 9 free</span>
+                        </div>
+                    </div>
+                    <div class="occ-ring-box" aria-hidden="true">
+                        <svg viewBox="0 0 68 68">
+                            <circle class="occ-ring-bg" cx="34" cy="34" r="28"></circle>
+                            <circle class="occ-ring-fg" id="occ-ring-fg" cx="34" cy="34" r="28"></circle>
+                        </svg>
+                        <div class="occ-ring-label">
+                            <span class="occ-ring-pct" id="occ-ring-pct">—%</span>
+                            <span class="occ-ring-sub">Free</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="occ-mini-grid">
+                    <div class="occ-mini-pill">
+                        <span class="occ-mini-left"><span class="legend-dot free"></span>Free</span>
+                        <span class="occ-mini-val" id="occ-count-free">9</span>
+                    </div>
+                    <div class="occ-mini-pill">
+                        <span class="occ-mini-left"><span class="legend-dot reserved"></span>Rsvd</span>
+                        <span class="occ-mini-val" id="occ-count-reserved">0</span>
+                    </div>
+                    <div class="occ-mini-pill">
+                        <span class="occ-mini-left"><span class="legend-dot occupied"></span>Occ</span>
+                        <span class="occ-mini-val" id="occ-count-occupied">0</span>
+                    </div>
+                </div>
+                <div class="zone-bar">
+                    <div class="zone-bar-top">
+                        <div class="zone-bar-label">
+                            <span class="zone-title-grp"><span>Zone A</span><span class="zone-sub-tag">FOM &amp; FOC · ★1</span></span>
+                            <span class="zone-count-badge" id="zone-a-count">— / 3 free</span>
+                        </div>
+                    </div>
+                    <div class="zone-meta-row">
+                        <span class="zone-sub-tag">Bays 1–3</span>
+                        <div class="zone-slot-pills" id="zone-a-pills"></div>
+                    </div>
+                    <div class="zone-bar-track"><div class="zone-bar-fill" id="zone-a-fill"></div></div>
+                </div>
+                <div class="zone-bar">
+                    <div class="zone-bar-top">
+                        <div class="zone-bar-label">
+                            <span class="zone-title-grp"><span>Zone B</span><span class="zone-sub-tag">West Avenue</span></span>
+                            <span class="zone-count-badge" id="zone-b-count">— / 3 free</span>
+                        </div>
+                    </div>
+                    <div class="zone-meta-row">
+                        <span class="zone-sub-tag">Bays 4–6</span>
+                        <div class="zone-slot-pills" id="zone-b-pills"></div>
+                    </div>
+                    <div class="zone-bar-track"><div class="zone-bar-fill" id="zone-b-fill"></div></div>
+                </div>
+                <div class="zone-bar">
+                    <div class="zone-bar-top">
+                        <div class="zone-bar-label">
+                            <span class="zone-title-grp"><span>Zone C</span><span class="zone-sub-tag">FOE &amp; Temple · ★7</span></span>
+                            <span class="zone-count-badge" id="zone-c-count">— / 3 free</span>
+                        </div>
+                    </div>
+                    <div class="zone-meta-row">
+                        <span class="zone-sub-tag">Bays 7–9</span>
+                        <div class="zone-slot-pills" id="zone-c-pills"></div>
+                    </div>
+                    <div class="zone-bar-track"><div class="zone-bar-fill" id="zone-c-fill"></div></div>
+                </div>
+            </section>
+
+            <section class="panel capture-panel">
+                <div class="panel-header">
+                    <h2>Latest capture</h2>
+                </div>
+                <img id="capture-img" class="capture-img" src="/capture.jpg" alt="Latest capture">
+                <p class="capture-caption" id="capture-caption">No capture yet</p>
+            </section>
+        </aside>
+
+    </main>
+
+    <section class="panel alerts-panel" id="alerts-panel" style="margin-bottom:18px;" hidden>
+        <div class="panel-header">
+            <h2 style="display:flex;align-items:center;gap:8px;">
+                <span style="color:var(--warning);">⚠️</span> Active System Alerts
+                <span id="alert-count-badge" style="font-size:12px;background:var(--warning-dim);color:var(--warning);border:1px solid var(--warning);padding:2px 8px;border-radius:999px;">0</span>
+            </h2>
+        </div>
+        <div id="alerts-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </section>
+
+    <section class="panel activity-panel">
+        <div class="panel-header">
+            <h2>Recent activity</h2>
+        </div>
+        <table>
+            <thead>
+                <tr><th>Time</th><th>Plate</th><th>Owner</th><th>Action</th><th>Slot</th></tr>
+            </thead>
+            <tbody id="log-body">
+                <tr><td colspan="5">Loading…</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+</div>
+
+<div class="modal-overlay" id="confirm-overlay" hidden>
+    <div class="modal-box" style="max-width:380px;">
+        <h3 id="confirm-title">Free this slot?</h3>
+        <p id="confirm-body" style="margin-bottom:8px;">This will mark the slot as free.</p>
+        <div id="confirm-warn" style="font-size:11.5px;color:var(--warning);margin:8px 0 16px;padding:10px 12px;background:var(--warning-dim);border:1px solid rgba(221,165,59,0.35);border-radius:var(--radius-sm);line-height:1.45;">
+            <p style="margin:0 0 6px;">⚠️ <strong>Vehicle in Slot:</strong> If a vehicle is still in the slot, the system won’t re-detect it until the sensor changes state. The slot will show free while occupied, and the car’s later exit will be logged as UNKNOWN.</p>
+            <p style="margin:0;" id="confirm-reserved-warn">⚠️ <strong>Reserved Slot:</strong> Don’t free a Reserved slot unless the car has gone. Wait for the 180 s timeout or free it only if the driver gave up.</p>
+        </div>
+        <div class="modal-actions">
+            <button class="modal-btn ghost" id="confirm-cancel">Cancel</button>
+            <button class="modal-btn danger" id="confirm-ok">Free slot</button>
+        </div>
+    </div>
+</div>
+
+<div aria-live="polite" class="sr-only" id="sr-status"></div>
+
+<script>
+// Floor diagram: Zone A = slots 1-3, Zone B = slots 4-6, Zone C = slots 7-9.
+// Slots 1 and 7 are the dean's slots (dashed purple).
+const ZONES = { a: [1, 2, 3], b: [4, 5, 6], c: [7, 8, 9] };
+const DEAN_SLOTS = { 1: "Dean FOC", 7: "Dean FOE" };
+// Slot boxes on the map: [x, y, width, height]
+const SLOT_GEOM = {
+    1: [194, 322, 70, 68], 2: [194, 396, 70, 68], 3: [194, 470, 70, 68],
+    4: [16, 118, 70, 68],  5: [16, 192, 70, 68],  6: [16, 266, 70, 68],
+    7: [484, 470, 62, 68], 8: [552, 470, 62, 68], 9: [620, 470, 62, 68]
+};
+
+// Placeholder data so the map renders immediately (and stays visible if the
+// Flask backend on the Pi isn't reachable). Real data from /api/status overrides it.
+const DEFAULT_SLOTS = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(id => ({ slot_id: id, is_occupied: 0, plate: null }));
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, text) {
+    const n = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => n.setAttribute(k, v));
+    if (text != null) n.textContent = text;
+    return n;
+}
+
+// Zone headings (underlined, like the original) for A and B; Zone C sits under its slots.
+[["Zone A", 229, 306, "3 BAYS · IR"], ["Zone B", 51, 102, "3 BAYS · IR"]].forEach(([t, cx, y, sub]) => {
+    const h = document.getElementById("zone-heads");
+    h.appendChild(el("rect", { class: "zh-pill", x: cx - 38, y: y - 24, width: 76, height: 22, rx: 11 }));
+    h.appendChild(el("text", { class: "zh", x: cx, y: y - 9 }, t));
+    h.appendChild(el("line", { class: "zline", x1: cx - 26, x2: cx + 26, y1: y + 2, y2: y + 2 }));
+});
+(() => {
+    const h = document.getElementById("zone-heads");
+    h.appendChild(el("rect", { class: "zh-pill", x: 583 - 38, y: 576 - 17, width: 76, height: 22, rx: 11 }));
+    h.appendChild(el("text", { class: "zh", x: 583, y: 574 }, "Zone C"));
+    h.appendChild(el("line", { class: "zline", x1: 583 - 26, x2: 583 + 26, y1: 585, y2: 585 }));
+})();
+
+// Build the nine slot boxes once; renderZones() only updates their state.
+Object.entries(SLOT_GEOM).forEach(([id, [x, y, w, h]]) => {
+    const g = el("g", { id: "slot-" + id, class: "slot free" });
+    const cx = x + (w + 12) / 2;
+    g.appendChild(el("title"));
+    g.appendChild(el("rect", { class: "bg", x, y, width: w, height: h, rx: 5 }));
+    g.appendChild(el("rect", { class: "stall-bay", x: x + 13, y: y + 5, width: w - 17, height: h - 10, rx: 3 }));
+    // Architectural corner alignment ticks
+    g.appendChild(el("path", {
+        class: "corner-tick",
+        d: `M${x+14},${y+10} v-4 h4 M${x+w-5},${y+6} h4 v4 M${x+14},${y+h-10} v4 h4 M${x+w-5},${y+h-6} h4 v-4`
+    }));
+    // Concrete wheel-stop block inside the bay (oriented to zone entry direction)
+    if (Number(id) >= 7) {
+        g.appendChild(el("rect", { class: "wheel-stop", x: x + 16, y: y + h - 7, width: w - 22, height: 2.5, rx: 1 }));
+    } else {
+        g.appendChild(el("rect", { class: "wheel-stop", x: x + w - 6.5, y: y + 12, width: 2.5, height: h - 24, rx: 1 }));
+    }
+    // Top and bottom painted stall divider rules
+    g.appendChild(el("rect", { class: "bd", x: x + 2, y, width: w - 4, height: 2.5, rx: 1.2 }));
+    g.appendChild(el("rect", { class: "bd", x: x + 2, y: y + h - 2.5, width: w - 4, height: 2.5, rx: 1.2 }));
+    // Ultrasonic / IR sensor bar + glowing LEDs
+    g.appendChild(el("rect", { class: "strip", x: x + 4, y: y + 6, width: 6.5, height: h - 12, rx: 3.2 }));
+    for (let i = 0; i < Math.floor((h - 12) / 9); i++) {
+        g.appendChild(el("circle", { class: "led", cx: x + 7.25, cy: y + 6 + 4.5 + i * 9, r: 2.2 }));
+    }
+    g.appendChild(el("text", { class: "cap", x: cx, y: y + 14 }, DEAN_SLOTS[id] ? "★ DEAN" : "SLOT"));
+    g.appendChild(el("text", { class: "sid", x: cx, y: y + 36 }, id));
+    g.appendChild(el("text", { class: "pl", x: cx, y: y + 48 }, "Free"));
+    const fb = el("g", { class: "fb", tabindex: "0", role: "button", "aria-label": "Free slot " + id });
+    fb.appendChild(el("rect", { x: cx - 23.5, y: y + 52, width: 47, height: 12.5, rx: 6.25 }));
+    fb.appendChild(el("text", { x: cx, y: y + 58.2 }, "Free slot"));
+    fb.addEventListener("click", () => freeSlot(Number(id)));
+    fb.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); freeSlot(Number(id)); }
+    });
+    g.appendChild(fb);
+    document.getElementById("slots").appendChild(g);
+});
+
+let pendingFreeSlotId = null;
+let currentSlotsById = {};
+
+function freeSlot(slotId) {
+    pendingFreeSlotId = slotId;
+    const s = currentSlotsById[slotId];
+    const isReserved = !!s && s.state === "reserved";
+    document.getElementById("confirm-title").textContent = "Free slot " + slotId + (isReserved ? " (Reserved)" : "") + "?";
+    document.getElementById("confirm-body").textContent =
+        "This will manually release slot " + slotId + " in the system.";
+    const resWarn = document.getElementById("confirm-reserved-warn");
+    if (resWarn) resWarn.style.display = isReserved ? "block" : "none";
+    document.getElementById("confirm-overlay").hidden = false;
+}
+
+async function confirmFreeSlot() {
+    const slotId = pendingFreeSlotId;
+    document.getElementById("confirm-overlay").hidden = true;
+    if (slotId == null) return;
+    try {
+        const res = await fetch("/api/slots/" + slotId + "/free", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) {
+            alert(data.error || "Failed to free slot");
+        }
+        fetchStatus();
+    } catch (e) {
+        alert("Request failed: " + e);
+    }
+}
+
+document.getElementById("confirm-cancel").addEventListener("click", () => {
+    document.getElementById("confirm-overlay").hidden = true;
+    pendingFreeSlotId = null;
+});
+document.getElementById("confirm-ok").addEventListener("click", confirmFreeSlot);
+
+function updateZoneSummary(byId) {
+    let totalFree = 0, totalSlots = 0, totalReserved = 0, totalOccupied = 0;
+    Object.entries(ZONES).forEach(([z, ids]) => {
+        let free = 0;
+        const pillsEl = document.getElementById("zone-" + z + "-pills");
+        if (pillsEl) pillsEl.innerHTML = "";
+
+        ids.forEach(id => {
+            const s = byId[id];
+            const isRes = !!s && s.state === "reserved";
+            const isOcc = !!s && (s.state === "occupied" || (s.is_occupied === 1 && !isRes));
+            if (isRes) totalReserved++;
+            else if (isOcc) totalOccupied++;
+            else if (!DEAN_SLOTS[id]) free++;
+
+            if (pillsEl) {
+                const chip = document.createElement("span");
+                chip.className = "zone-slot-chip" + (isRes ? " reserved" : (isOcc ? " occupied" : "")) + (DEAN_SLOTS[id] ? " dean" : "");
+                chip.textContent = (DEAN_SLOTS[id] ? "★" : "#") + id;
+                chip.title = "Slot " + id + ": " + (isRes ? "Reserved" : (isOcc ? "Occupied" : "Free"));
+                pillsEl.appendChild(chip);
+            }
+        });
+
+        totalFree += free;
+        const ord = ids.filter(id => !DEAN_SLOTS[id]).length;
+        totalSlots += ord;
+        const countEl = document.getElementById("zone-" + z + "-count");
+        const fillEl = document.getElementById("zone-" + z + "-fill");
+        countEl.textContent = free + " / " + ord + " free";
+        fillEl.style.width = (free / ord * 100) + "%";
+        if (free === 0) {
+            fillEl.style.background = "#E2604F";
+            countEl.style.color = "#FECACA";
+        } else if (free === 1) {
+            fillEl.style.background = "linear-gradient(90deg,#DDA53B,#F6AD55)";
+            countEl.style.color = "#FDE68A";
+        } else {
+            fillEl.style.background = "linear-gradient(90deg,#34B172,#3FC7AC)";
+            countEl.style.color = "var(--accent)";
+        }
+    });
+
+    document.getElementById("hero-free").textContent = totalFree;
+    document.querySelector(".hero-unit").textContent = "/ " + totalSlots + " free";
+
+    const freeEl = document.getElementById("occ-count-free");
+    const resEl = document.getElementById("occ-count-reserved");
+    const occEl = document.getElementById("occ-count-occupied");
+    if (freeEl) freeEl.textContent = totalFree;
+    if (resEl) resEl.textContent = totalReserved;
+    if (occEl) occEl.textContent = totalOccupied;
+
+    const pct = totalSlots ? Math.round((totalFree / totalSlots) * 100) : 0;
+    const ringFg = document.getElementById("occ-ring-fg");
+    const ringPct = document.getElementById("occ-ring-pct");
+    const heroNum = document.getElementById("hero-free");
+    const stateColor = totalFree === 0 ? "#E2604F" : (totalFree <= 3 ? "#DDA53B" : "#3FC7AC");
+    if (heroNum) heroNum.style.color = stateColor;
+    if (ringPct) ringPct.textContent = pct + "%";
+    if (ringFg) {
+        const circum = 175.9;
+        const offset = circum - (circum * pct) / 100;
+        ringFg.style.strokeDashoffset = String(offset);
+        ringFg.setAttribute("stroke-dashoffset", String(offset));
+        ringFg.style.stroke = stateColor;
+    }
+
+    const capBadge = document.getElementById("lot-cap-badge");
+    const capText = document.getElementById("lot-cap-text");
+    if (capBadge && capText) {
+        if (totalFree === 0) {
+            capBadge.className = "lot-cap-badge full";
+            capText.textContent = "Lot Full";
+        } else if (totalFree <= 3) {
+            capBadge.className = "lot-cap-badge limited";
+            capText.textContent = "Limited";
+        } else {
+            capBadge.className = "lot-cap-badge";
+            capText.textContent = "Available";
+        }
+    }
+}
+
+function renderZones(slots) {
+    const byId = {};
+    slots.forEach(s => byId[s.slot_id] = s);
+    currentSlotsById = byId;
+
+    Object.keys(SLOT_GEOM).forEach(id => {
+        const g = document.getElementById("slot-" + id);
+        const s = byId[id];
+        const isReserved = !!s && s.state === "reserved";
+        const isOccupied = !!s && (s.state === "occupied" || (s.is_occupied === 1 && !isReserved));
+        const dean = DEAN_SLOTS[id];
+        const isInferred = isOccupied && s && s.confidence === "inferred";
+
+        g.setAttribute("class", "slot " + (isReserved ? "reserved" : (isOccupied ? "occupied" : "free")) + (dean ? " dean" : ""));
+        const pl = g.querySelector(".pl");
+        let plate = "Free";
+        if (isReserved) {
+            plate = (s && s.plate) ? s.plate : "Reserved";
+            pl.textContent = plate;
+            pl.className.baseVal = "pl";
+            pl.style.fill = "var(--warning)";
+        } else if (isOccupied) {
+            plate = (s && s.plate) ? s.plate : "—";
+            pl.textContent = plate + (isInferred ? " *" : "");
+            pl.className.baseVal = "pl" + (isInferred ? " inferred" : "");
+            pl.style.fill = isInferred ? "#F6AD55" : "#F0BDB6";
+        } else {
+            plate = "Free";
+            pl.textContent = plate;
+            pl.className.baseVal = "pl";
+            pl.style.fill = "var(--free)";
+        }
+
+        pl.style.fontSize = plate.length > 9 ? "8px" : "";
+        pl.setAttribute("y", Number(g.querySelector(".sid").getAttribute("y")) + (isOccupied || isReserved ? 10 : 12));
+        g.querySelector(".fb").style.display = (isOccupied || isReserved) ? "" : "none";
+        g.querySelector("title").textContent = "Slot " + id + (dean ? " (" + dean + ")" : "") + ": " +
+            (isReserved ? "reserved" + (s && s.plate ? " for " + s.plate : "") : (isOccupied ? "occupied" + (s && s.plate ? " by " + s.plate : "") + (isInferred ? " (inferred position)" : "") : "free"));
+    });
+
+    const occupiedCount = slots.filter(s => s.state === "occupied" || (s.is_occupied === 1 && s.state !== "reserved")).length;
+    const reservedCount = slots.filter(s => s.state === "reserved").length;
+    document.getElementById("counter-text").textContent =
+        occupiedCount + " occupied · " + reservedCount + " reserved / " + (slots.length || 9) + " taken";
+
+    updateZoneSummary(byId);
+}
+
+function renderLog(log) {
+    const body = document.getElementById("log-body");
+    body.innerHTML = "";
+    if (log.length === 0) {
+        body.innerHTML = "<tr><td colspan='5'>No activity yet</td></tr>";
+        return;
+    }
+    log.forEach(entry => {
+        const tr = document.createElement("tr");
+        const time = entry.timestamp ? entry.timestamp.replace("T", " ").slice(0, 19) : "";
+        const action = (entry.action || "").toLowerCase();
+        const tagClass = action === "entry" ? "entry" : "exit";
+        tr.innerHTML = `
+            <td>${time}</td>
+            <td>${entry.plate || ""}</td>
+            <td>${entry.owner_name || ""}</td>
+            <td><span class="action-tag ${tagClass}">${entry.action || ""}</span></td>
+            <td>${entry.slot_id ?? ""}</td>
+        `;
+        body.appendChild(tr);
+    });
+}
+
+function relativeTime(fromDate) {
+    const seconds = Math.round((Date.now() - fromDate.getTime()) / 1000);
+    if (seconds < 5) return "just now";
+    if (seconds < 60) return seconds + "s ago";
+    const minutes = Math.round(seconds / 60);
+    if (minutes < 60) return minutes + "m ago";
+    const hours = Math.round(minutes / 60);
+    return hours + "h ago";
+}
+
+function announce(message) {
+    const el = document.getElementById("sr-status");
+    if (el) el.textContent = message;
+}
+
+function renderStatus(data) {
+    const dot = document.getElementById("status-dot");
+    const text = document.getElementById("status-text");
+    document.getElementById("outage-banner").hidden = true;
+    if (data.anpr_online) {
+        dot.className = "dot online";
+        text.textContent = "ANPR online (" + data.anpr_state + ")";
+        announce("ANPR camera online");
+    } else {
+        dot.className = "dot offline";
+        text.textContent = "ANPR offline";
+        announce("ANPR camera offline");
+    }
+    document.getElementById("last-updated").textContent =
+        "Updated " + new Date().toLocaleTimeString();
+}
+
+function renderSensors(sensorLinks, bridgeOnline) {
+    const dot = document.getElementById("sensor-dot");
+    const text = document.getElementById("sensor-text");
+    const badges = document.getElementById("zone-badges");
+    badges.innerHTML = "";
+
+    if (bridgeOnline) {
+        dot.className = "dot online";
+        text.textContent = "Sensors online";
+    } else {
+        dot.className = "dot offline";
+        text.textContent = "Sensors offline";
+    }
+
+    if (sensorLinks) {
+        Object.entries(sensorLinks).forEach(([z, info]) => {
+            if (z === "_bridge") return;
+            const isOnline = typeof info === "object" ? !!info.online : !!info;
+            const sp = document.createElement("span");
+            sp.style.cssText = "font-size:10px;padding:1px 5px;border-radius:3px;border:1px solid " +
+                (isOnline ? "var(--free)" : "var(--occupied)") + ";color:" +
+                (isOnline ? "var(--free)" : "var(--occupied)") + ";background:" +
+                (isOnline ? "var(--free-dim)" : "rgba(226,96,79,0.15)") + ";";
+            sp.textContent = "Zone " + z;
+            badges.appendChild(sp);
+        });
+    }
+}
+
+const ALERT_CONFIG = {
+    wrong_slot: { label: "Wrong Slot", color: "#E67E22" },
+    wrong_zone: { label: "Wrong Zone", color: "#E74C3C" },
+    no_show: { label: "Reservation No-Show", color: "#F39C12" },
+    unknown_vehicle: { label: "Unknown Vehicle", color: "#E74C3C" },
+    dean_slot_occupied: { label: "Dean Slot Taken", color: "#9B59B6" },
+    exit_unknown: { label: "Exit Without Reservation", color: "#3498DB" },
+    gate_unreachable: { label: "Gate Unreachable", color: "#C0392B" },
+    exit_gate_timeout: { label: "Exit Gate Timeout", color: "#D35400" },
+};
+
+function renderAlerts(alerts) {
+    const panel = document.getElementById("alerts-panel");
+    const list = document.getElementById("alerts-list");
+    const badge = document.getElementById("alert-count-badge");
+    if (!alerts || alerts.length === 0) {
+        panel.hidden = true;
+        return;
+    }
+    panel.hidden = false;
+    badge.textContent = alerts.length;
+    list.innerHTML = "";
+    alerts.forEach(a => {
+        const cfg = ALERT_CONFIG[a.kind] || { label: a.kind, color: "var(--warning)" };
+        const card = document.createElement("div");
+        card.style.cssText = "display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--line-soft);border:1px solid " + cfg.color + ";border-radius:var(--radius-sm);gap:12px;flex-wrap:wrap;";
+        const time = a.created_at ? a.created_at.replace("T", " ").slice(0, 19) : "";
+        const slotText = a.slot_id ? "Slot " + a.slot_id : "";
+        const plateText = a.plate ? a.plate : "";
+        card.innerHTML = `
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span style="background:${cfg.color};color:#0A101C;font-size:11px;font-weight:700;padding:2px 8px;border-radius:3px;text-transform:uppercase;">${cfg.label}</span>
+                ${slotText ? `<strong style="color:var(--text);font-size:13px;">${slotText}</strong>` : ""}
+                ${plateText ? `<span style="font-family:var(--font-mono);color:var(--accent);">${plateText}</span>` : ""}
+                <span style="color:var(--text);font-size:13px;">${a.message || ""}</span>
+                <span style="color:var(--text-faint);font-size:11px;">${time}</span>
+            </div>
+            <button class="modal-btn ghost" style="padding:4px 10px;font-size:11px;" onclick="ackAlert(${a.id})">Acknowledge</button>
+        `;
+        list.appendChild(card);
+    });
+}
+
+async function ackAlert(alertId) {
+    try {
+        const res = await fetch("/api/alerts/" + alertId + "/ack", { method: "POST" });
+        if (res.ok) {
+            fetchStatus();
+        }
+    } catch (e) {
+        console.error("Failed to ack alert:", e);
+    }
+}
+
+function renderCapture(timestamp) {
+    const img = document.getElementById("capture-img");
+    const caption = document.getElementById("capture-caption");
+    if (timestamp) {
+        img.src = "/capture.jpg?t=" + timestamp;
+        const capturedAt = new Date(timestamp * 1000);
+        caption.textContent = "Captured at " + capturedAt.toLocaleString() + " (" + relativeTime(capturedAt) + ")";
+    } else {
+        caption.textContent = "No capture yet";
+    }
+}
+
+async function fetchStatus() {
+    try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        renderZones(data.slots);
+        renderLog(data.log);
+        renderStatus(data);
+        renderSensors(data.sensor_links, data.bridge_online);
+        renderAlerts(data.alerts);
+        renderCapture(data.capture_timestamp);
+    } catch (e) {
+        // Backend not reachable — keep the placeholder slots visible
+        // instead of an empty diagram, and flag the connection issue.
+        renderZones(DEFAULT_SLOTS);
+        document.getElementById("status-text").textContent = "Connection error — showing placeholder data";
+        document.getElementById("last-updated").textContent =
+            "Updated " + new Date().toLocaleTimeString();
+        document.getElementById("outage-banner").hidden = false;
+        announce("Live backend unreachable, showing placeholder data");
+    }
+}
+
+// Draw the slots immediately with placeholder data so the console
+// is never blank, then try to pull live data from the backend.
+renderZones(DEFAULT_SLOTS);
+fetchStatus();
+setInterval(fetchStatus, 3000);
+</script>
+
+</body>
+</html>

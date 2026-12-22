@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KDU SmartPark — Entrance Display</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #131b2e;
+      --card-border: #1f2d4a;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --green: #10b981;
+      --green-glow: rgba(16, 185, 129, 0.35);
+      --red: #ef4444;
+      --red-glow: rgba(239, 68, 68, 0.35);
+      --amber: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.45);
+      --purple: #8b5cf6;
+      --purple-glow: rgba(139, 92, 246, 0.35);
+      --blue: #3b82f6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      padding: 16px 20px;
+    }
+
+    /* ---- Header ---- */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--card-border);
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 900;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+    }
+
+    .brand-title h1 {
+      font-size: 1.4rem;
+      letter-spacing: 1px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #fff;
+    }
+
+    .brand-title p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+    }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399;
+      transition: all 0.3s ease;
+    }
+
+    .badge-pill.offline {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #f87171;
+    }
+
+    .dot-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .clock {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      font-variant-numeric: tabular-nums;
+      color: #e2e8f0;
+    }
+
+    /* ---- Zone Layout ---- */
+    .zones-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      flex: 1;
+    }
+
+    .zone-column {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .zone-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .zone-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #cbd5e1;
+    }
+
+    .zone-faculty {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .slots-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .slot-card {
+      background: #0d1424;
+      border: 2px solid var(--card-border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+
+    .slot-card-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slot-number {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #fff;
+      min-width: 38px;
+    }
+
+    .slot-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .slot-status-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    /* Slot State Variants */
+    .slot-card.free {
+      border-color: rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.04);
+    }
+    .slot-card.free .slot-status-pill {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .slot-card.occupied {
+      border-color: rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.04);
+    }
+    .slot-card.occupied .slot-status-pill {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--red);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .slot-card.reserved {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.1);
+      animation: pulse-amber 1.8s infinite;
+    }
+    .slot-card.reserved .slot-status-pill {
+      background: var(--amber);
+      color: #1a1303;
+      font-weight: 800;
+      box-shadow: 0 0 12px var(--amber-glow);
+    }
+
+    .slot-card.held {
+      border-color: rgba(139, 92, 246, 0.4);
+      background: rgba(139, 92, 246, 0.05);
+    }
+    .slot-card.held .slot-status-pill {
+      background: rgba(139, 92, 246, 0.2);
+      color: #c4b5fd;
+      border: 1px solid rgba(139, 92, 246, 0.4);
+    }
+
+    @keyframes pulse-amber {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+      70% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+    }
+
+    /* Highlight pulse for entry target */
+    .slot-card.target-glow {
+      transform: scale(1.03);
+      border-color: #3b82f6;
+      box-shadow: 0 0 25px rgba(59, 130, 246, 0.6);
+      z-index: 5;
+    }
+
+    /* ---- Summary / Footer ---- */
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--card-border);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    .legend {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    /* ---- Overlay Notification Modal ---- */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 17, 0.85);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .overlay-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: #111827;
+      border: 2px solid #374151;
+      border-radius: 20px;
+      padding: 32px 40px;
+      width: 90%;
+      max-width: 650px;
+      text-align: center;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
+      transform: scale(0.9);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+    }
+
+    .overlay-backdrop.active .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-card.entry { border-color: var(--green); box-shadow: 0 0 50px var(--green-glow); }
+    .modal-card.correct { border-color: var(--amber); box-shadow: 0 0 50px var(--amber-glow); }
+    .modal-card.exit { border-color: var(--blue); box-shadow: 0 0 50px rgba(59, 130, 246, 0.4); }
+    .modal-card.denied { border-color: var(--red); box-shadow: 0 0 50px var(--red-glow); }
+    .modal-card.full { border-color: var(--red); box-shadow: 0 0 50px var(--red-glow); }
+
+    .modal-icon {
+      font-size: 3.5rem;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .modal-card.entry .modal-title { color: var(--green); }
+    .modal-card.correct .modal-title { color: var(--amber); }
+    .modal-card.exit .modal-title { color: var(--blue); }
+    .modal-card.denied .modal-title { color: var(--red); }
+    .modal-card.full .modal-title { color: var(--red); }
+
+    .modal-driver {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .modal-plate {
+      font-size: 1.1rem;
+      font-family: monospace;
+      color: #94a3b8;
+      letter-spacing: 2px;
+      background: rgba(255, 255, 255, 0.07);
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+    }
+
+    .modal-slot-display {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.2), rgba(16, 185, 129, 0.2));
+      border: 2px dashed rgba(16, 185, 129, 0.6);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin: 16px 0;
+    }
+
+    .modal-slot-heading {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+
+    .modal-slot-number {
+      font-size: 3.2rem;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1;
+    }
+
+    .modal-message {
+      font-size: 1rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+      margin-top: 10px;
+    }
+
+    .modal-timer-bar {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+      margin-top: 24px;
+      overflow: hidden;
+    }
+
+    .modal-timer-progress {
+      height: 100%;
+      background: #3b82f6;
+      width: 100%;
+      transition: width 0.1s linear;
+    }
+
+    /* Offline Warning Strip */
+    .offline-strip {
+      background: #dc2626;
+      color: #fff;
+      padding: 6px 12px;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Offline Warning Banner -->
+  <div id="offlineStrip" class="offline-strip">
+    ⚠️ SENSORS OFFLINE — Data may not reflect live status. Campus attendant on duty.
+  </div>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">P</div>
+      <div class="brand-title">
+        <h1>KDU SmartPark</h1>
+        <p>Driver Guidance & Real-Time Availability</p>
+      </div>
+    </div>
+    <div class="header-status">
+      <div id="sensorBadge" class="badge-pill">
+        <span class="dot-indicator"></span>
+        <span id="sensorBadgeText">Sensors Online</span>
+      </div>
+      <div id="clockDisplay" class="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <!-- 3 Zone Columns -->
+  <main class="zones-grid">
+    <!-- Zone A: Computing -->
+    <section class="zone-column" id="zoneA">
+      <div class="zone-header">
+        <span class="zone-name">Zone A</span>
+        <span class="zone-faculty">Computing</span>
+      </div>
+      <div class="slots-container">
+        <div class="slot-card" id="slot-card-1">
+          <div class="slot-card-left">
+            <span class="slot-number">1</span>
+            <div>
+              <div class="slot-label">Dean - FOC</div>
+            </div>
+          </div>
+          <span class="slot-status-pill" id="slot-status-1">FREE</span>
+        </div>
+        <div class="slot-card" id="slot-card-2">
+          <div class="slot-card-left">
+            <span class="slot-number">2</span>
+            <div>
+              <div class="slot-label">Standard</div>
+            </div>
+          </div>
+          <span class="slot-status-pill" id="slot-status-2">FREE</span>
+        </div>
+        <div class="slot-card" id="slot-card-3">
+          <div class="slot-card-left">
+            <span class="slot-number">3</span>
+            <div>
+              <div class="slot-label">Standard</div>
+            </div>
+          </div>
+          <span class="slot-status-pill" id="slot-status-3">FREE</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zone B: Medicine -->
+    <section class="zone-column" id="zoneB">
+      <div class="zone-header">
+        <span class="zone-name">Zone B</span>
+        <span class="zone-faculty">Medicine</span>
+      </div>
+      <div class="slots-container">
+        <div class="slot-card" id="slot-card-4">
+          <div class="slot-card-left">
+            <span class="slot-number">4</span>
+            <div>
+              <div class="slot-label">Standard</div>
+            </div>
+          </div>
+          <span class="slot-status-pill" id="slot-status-4">FREE</span>
+        </div>
+        <div class="slot-card" id="slot-card-5">
+          <div class="slot-card-left">
+            <span class="slot-number">5</span>
+            <div>
+              <div class="slot-label">Standard</div>
+            </div>
+          </div>
+          <span class="slot-status-pill" id="slot-status-5">FREE</span>
+        </div>
+        <div class="slot-card" id="slot-card-6">
+          <div class="slot-card-left">
+            <span class="slot-number">6</span>
+            <div>
+              <div class="slot-label">Standard</div>
+            </div>
+          </div>
+          <span class="slot-status-pill" id="slot-status-6">FREE</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zone C: Engineering -->
+    <section class="zone-column" id="zoneC">
+      <div class="zone-header">
+        <span class="zone-name">Zone C</span>
+        <span class="zone-faculty">Engineering</span>
+      </div>
+      <div class="slots-container">
+        <div class="slot-card" id="slot-card-7">
+          <div class="slot-card-left">
+            <span class="slot-number">7</span>
+            <div>
+              <div class="slot-label">Dean - FOE</div>
+            </div>
+          </div>
+          <span class="slot-status-pill" id="slot-status-7">FREE</span>
+        </div>
+        <div class="slot-card" id="slot-card-8">
+          <div class="slot-card-left">
+            <span class="slot-number">8</span>
+            <div>
+              <div class="slot-label">Standard</div>
+            </div>
+          </div>
+          <span class="slot-status-pill" id="slot-status-8">FREE</span>
+        </div>
+        <div class="slot-card" id="slot-card-9">
+          <div class="slot-card-left">
+            <span class="slot-number">9</span>
+            <div>
+              <div class="slot-label">Standard</div>
+            </div>
+          </div>
+          <span class="slot-status-pill" id="slot-status-9">FREE</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer & Legend -->
+  <footer>
+    <div class="legend">
+      <div class="legend-item">
+        <span class="legend-dot" style="background: var(--green);"></span>
+        <span>Available</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot" style="background: var(--amber);"></span>
+        <span>Reserved / En Route</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot" style="background: var(--red);"></span>
+        <span>Occupied</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot" style="background: var(--purple);"></span>
+        <span>Dean Reserved</span>
+      </div>
+    </div>
+    <div id="statsSummary">9 Total Slots &bull; Automatic ANPR Active</div>
+  </footer>
+
+  <!-- Modal Overlay for Driver Announcements -->
+  <div id="overlayBackdrop" class="overlay-backdrop">
+    <div id="modalCard" class="modal-card">
+      <div id="modalIcon" class="modal-icon">🚗</div>
+      <h2 id="modalTitle" class="modal-title">WELCOME</h2>
+      <div id="modalDriver" class="modal-driver">Dr. Perera</div>
+      <div id="modalPlate" class="modal-plate">CAB-1234</div>
+
+      <div id="modalSlotContainer" class="modal-slot-display">
+        <div class="modal-slot-heading">Assigned Parking Bay</div>
+        <div id="modalSlotNumber" class="modal-slot-number">Slot 3</div>
+      </div>
+
+      <p id="modalMessage" class="modal-message">Please follow the illuminated path to your assigned zone.</p>
+
+      <div class="modal-timer-bar">
+        <div id="modalProgressBar" class="modal-timer-progress"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---- State ----
+    let lastEventId = null;
+    let isInitialLoad = true;
+    let activeModalTimeout = null;
+    let activeProgressInterval = null;
+
+    // ---- Clock ----
+    function updateClock() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('clockDisplay').textContent = timeStr;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // ---- Slot Card Updates ----
+    function updateSlots(slots) {
+      if (!slots) return;
+      let freeCount = 0;
+
+      for (let i = 1; i <= 9; i++) {
+        const key = String(i);
+        const state = slots[key] || "free";
+        const card = document.getElementById(`slot-card-${i}`);
+        const pill = document.getElementById(`slot-status-${i}`);
+        if (!card || !pill) continue;
+
+        // Reset classes
+        card.className = "slot-card";
+
+        if (state === "free") {
+          card.classList.add("free");
+          pill.textContent = "FREE";
+          freeCount++;
+        } else if (state === "occupied") {
+          card.classList.add("occupied");
+          pill.textContent = "OCCUPIED";
+        } else if (state === "reserved") {
+          card.classList.add("reserved");
+          pill.textContent = "RESERVED";
+        } else if (state === "held") {
+          card.classList.add("held");
+          pill.textContent = "HELD";
+        } else {
+          card.classList.add("free");
+          pill.textContent = state.toUpperCase();
+        }
+      }
+
+      document.getElementById('statsSummary').innerHTML =
+        `<strong>${freeCount}</strong> Available &bull; 9 Total Slots &bull; Automatic ANPR Active`;
+    }
+
+    // ---- Event Notifications ----
+    function showEventOverlay(event) {
+      const backdrop = document.getElementById('overlayBackdrop');
+      const card = document.getElementById('modalCard');
+      const icon = document.getElementById('modalIcon');
+      const title = document.getElementById('modalTitle');
+      const driver = document.getElementById('modalDriver');
+      const plate = document.getElementById('modalPlate');
+      const slotBox = document.getElementById('modalSlotContainer');
+      const slotNum = document.getElementById('modalSlotNumber');
+      const msg = document.getElementById('modalMessage');
+      const progressBar = document.getElementById('modalProgressBar');
+
+      // Clear existing timers
+      if (activeModalTimeout) clearTimeout(activeModalTimeout);
+      if (activeProgressInterval) clearInterval(activeProgressInterval);
+
+      // Remove target glow on cards
+      document.querySelectorAll('.slot-card').forEach(c => c.classList.remove('target-glow'));
+
+      card.className = 'modal-card';
+      let durationMs = 8000;
+
+      switch (event.type) {
+        case 'entry':
+          card.classList.add('entry');
+          icon.textContent = '🚗';
+          title.textContent = 'Welcome to KDU SmartPark';
+          driver.textContent = event.name || 'Registered Driver';
+          driver.style.display = 'block';
+          plate.textContent = event.plate || '';
+          plate.style.display = event.plate ? 'inline-block' : 'none';
+          slotBox.style.display = 'block';
+          slotNum.textContent = `Slot ${event.slot}`;
+          msg.textContent = `Please proceed directly to Slot ${event.slot}. Gate is opening.`;
+
+          // Add glowing highlight on slot card
+          const targetCard = document.getElementById(`slot-card-${event.slot}`);
+          if (targetCard) targetCard.classList.add('target-glow');
+          durationMs = 9000;
+          break;
+
+        case 'correct':
+          card.classList.add('correct');
+          icon.textContent = '⚠️';
+          title.textContent = 'Parking Bay Adjustment';
+          driver.textContent = event.name || 'Vehicle Repositioned';
+          driver.style.display = 'block';
+          plate.textContent = event.plate || '';
+          plate.style.display = event.plate ? 'inline-block' : 'none';
+          slotBox.style.display = 'block';
+          const fromSlot = event.from || event.from_slot;
+          const toSlot = event.to || event.to_slot || event.slot;
+          slotNum.textContent = `Slot ${fromSlot} ➔ Slot ${toSlot}`;
+          msg.textContent = `Vehicle detected in Slot ${toSlot}. Reservation updated automatically.`;
+
+          const newTarget = document.getElementById(`slot-card-${toSlot}`);
+          if (newTarget) newTarget.classList.add('target-glow');
+          durationMs = 7000;
+          break;
+
+        case 'exit':
+          card.classList.add('exit');
+          icon.textContent = '👋';
+          title.textContent = 'Thank You For Visiting';
+          driver.textContent = event.name || 'Have a Safe Journey';
+          driver.style.display = 'block';
+          plate.textContent = event.plate || '';
+          plate.style.display = event.plate ? 'inline-block' : 'none';
+          slotBox.style.display = 'block';
+          slotNum.textContent = `Slot ${event.slot} Released`;
+          msg.textContent = 'Slot is now marked free for incoming drivers.';
+          durationMs = 5000;
+          break;
+
+        case 'denied':
+          card.classList.add('denied');
+          icon.textContent = '⛔';
+          title.textContent = 'Access Denied';
+          driver.textContent = 'Unregistered Vehicle';
+          driver.style.display = 'block';
+          plate.textContent = event.plate || 'UNKNOWN';
+          plate.style.display = 'inline-block';
+          slotBox.style.display = 'none';
+          msg.textContent = 'License plate not found in authorized whitelist. Please speak with security.';
+          durationMs = 8000;
+          break;
+
+        case 'full':
+          card.classList.add('full');
+          icon.textContent = '🚫';
+          title.textContent = 'Parking Full';
+          driver.textContent = 'No Vacant Slots';
+          driver.style.display = 'block';
+          plate.style.display = 'none';
+          slotBox.style.display = 'none';
+          msg.textContent = 'All bays are currently occupied or reserved. Please wait at the entrance.';
+          durationMs = 9000;
+          break;
+
+        default:
+          return;
+      }
+
+      backdrop.classList.add('active');
+
+      // Animate progress bar
+      let elapsed = 0;
+      const intervalStep = 50;
+      progressBar.style.width = '100%';
+      activeProgressInterval = setInterval(() => {
+        elapsed += intervalStep;
+        const remaining = Math.max(0, 100 - (elapsed / durationMs) * 100);
+        progressBar.style.width = `${remaining}%`;
+        if (elapsed >= durationMs) {
+          clearInterval(activeProgressInterval);
+        }
+      }, intervalStep);
+
+      activeModalTimeout = setTimeout(() => {
+        backdrop.classList.remove('active');
+        document.querySelectorAll('.slot-card').forEach(c => c.classList.remove('target-glow'));
+      }, durationMs);
+    }
+
+    // ---- API Polling ----
+    async function pollDisplay() {
+      let url = '/api/display';
+      if (lastEventId !== null) {
+        url += `?since=${lastEventId}`;
+      }
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        // 1. Update sensor status
+        const badge = document.getElementById('sensorBadge');
+        const badgeText = document.getElementById('sensorBadgeText');
+        const offlineStrip = document.getElementById('offlineStrip');
+
+        if (data.sensors_online === false) {
+          badge.className = 'badge-pill offline';
+          badgeText.textContent = 'Sensors Offline';
+          offlineStrip.style.display = 'block';
+        } else {
+          badge.className = 'badge-pill';
+          badgeText.textContent = 'Sensors Online';
+          offlineStrip.style.display = 'none';
+        }
+
+        // 2. Update slots map
+        if (data.slots) {
+          updateSlots(data.slots);
+        }
+
+        // 3. Process events
+        if (data.last_id !== undefined && data.last_id !== null) {
+          if (lastEventId === null) {
+            // First boot: set the watermark to current last_id without replaying old events
+            lastEventId = data.last_id;
+          } else {
+            lastEventId = Math.max(lastEventId, data.last_id);
+          }
+        }
+
+        if (!isInitialLoad && Array.isArray(data.events) && data.events.length > 0) {
+          // Play the most recent event
+          const latestEvent = data.events[data.events.length - 1];
+          showEventOverlay(latestEvent);
+        }
+
+        isInitialLoad = false;
+      } catch (err) {
+        console.warn('[Display] Poll error:', err);
+      } finally {
+        setTimeout(pollDisplay, 1000);
+      }
+    }
+
+    // ---- Demo Mode Support (?demo=X) ----
+    const urlParams = new URLSearchParams(window.location.search);
+    const demoSlot = urlParams.get('demo');
+    if (demoSlot) {
+      setTimeout(() => {
+        showEventOverlay({
+          type: 'entry',
+          slot: parseInt(demoSlot) || 5,
+          name: 'Demo Driver',
+          plate: 'WP-CAB-1234'
+        });
+      }, 1500);
+    }
+
+    // Start polling
+    pollDisplay();
+  </script>
+</body>
+</html>

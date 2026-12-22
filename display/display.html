@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smart Park display</title>
+<style>
+@font-face{font-family:'Barlow Semi Condensed';font-weight:500;src:url('/fonts/BarlowSemiCondensed-Medium.woff2') format('woff2')}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:700;src:url('/fonts/BarlowSemiCondensed-Bold.woff2') format('woff2')}
+:root{--bg:#eef0f4;--ink:#1b2130;--mute:#5d6678;--btn:#fff;--bd:#c9cfdb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1118;--ink:#e8edf5;--mute:#8d97ab;--btn:#1a2030;--bd:#2c3448}}
+:root[data-theme="dark"]{--bg:#0e1118;--ink:#e8edf5;--mute:#8d97ab;--btn:#1a2030;--bd:#2c3448}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:#000;font-family:'Barlow Semi Condensed',system-ui,sans-serif;overflow:hidden}
+#wrap{width:1024px;height:600px;transform-origin:top left}
+#stage{width:1024px;height:600px;display:grid;grid-template-columns:700px 324px;background:#141a26;color:#e8edf5;overflow:hidden}
+svg{display:block}
+#side{padding:18px 18px 14px;display:flex;flex-direction:column;gap:14px;border-left:1px solid #2a3244}
+#banner{border-radius:12px;padding:14px 16px;background:#123826;border:1px solid #2c8f63}
+#banner.full{background:#40161a;border-color:#d34a52}
+#banner b{display:block;font-size:34px;line-height:1.05;font-weight:700}
+#banner span{font-size:18px;color:#bfe9d4}
+#banner.full span{color:#f2c3c6}
+#banner.warn{background:#3d2d0b;border-color:#ffb020}
+#banner.warn span{color:#ffe0a3}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:#1b2333;border-radius:10px;padding:8px 10px}
+.tile b{display:block;font-size:30px;line-height:1}
+.tile span{font-size:15px;color:#9aa5ba}
+.zone{display:flex;align-items:center;gap:10px;font-size:18px}
+.zone i{width:18px;height:18px;border-radius:5px;display:inline-block;margin-right:4px}
+.zone em{margin-left:auto;font-style:normal;color:#9aa5ba;font-size:16px}
+#card{margin-top:auto;border-radius:12px;padding:14px 16px;background:#1b2333;min-height:112px}
+#card.on{background:#12294a;border:1px solid #4da3ff}
+#card b{font-size:22px;display:block}
+#card strong{font-size:38px;line-height:1.1;display:block;margin-top:2px}
+#card span{font-size:17px;color:#a9b6cf}
+.s{fill:#143324;stroke:#3ddc97;stroke-width:2;transition:fill .3s,stroke .3s}
+.s.reserved{fill:#4a3510;stroke:#ffb020}
+.s.occupied{fill:#4a1a1d;stroke:#ff5c5c}
+.s.held{fill:#241f4a;stroke:#9b8cff;stroke-dasharray:5 3}
+.s.target{animation:p 1s ease-in-out infinite}
+@keyframes p{50%{stroke-width:5}}
+#ctl{margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:1024px}
+#ctl span{align-self:center;color:var(--mute);margin-right:4px;font-size:18px}
+button{font:inherit;font-size:18px;padding:6px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--btn);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid #4da3ff}
+p.n{color:var(--mute);font-size:17px;max-width:760px;text-align:center;margin:12px 0 0}
+@media (prefers-reduced-motion:reduce){.s.target{animation:none}}
+</style>
+</head>
+<body>
+<div id="fit"><div id="wrap"><div id="stage">
+<svg id="map" viewBox="0 0 700 600" width="700" height="600" font-family="'Barlow Semi Condensed',system-ui,sans-serif">
+<rect width="700" height="600" fill="#141a26"/>
+<path d="M20 10H610L670 120V590H20Z" fill="#18202f" stroke="#2a3244" stroke-width="2"/>
+<g fill="#262f42"><rect x="78" y="48" width="74" height="552"/><rect x="78" y="48" width="566" height="44"/><rect x="600" y="48" width="44" height="432"/><rect x="428" y="380" width="172" height="50"/></g>
+<path d="M115 500V70H622V405" fill="none" stroke="#3a455c" stroke-width="1.5" stroke-dasharray="10 12" stroke-linejoin="round"/>
+<rect x="111" y="498" width="8" height="64" fill="#8d97ab"/>
+<g fill="#ffb020"><rect x="80" y="512" width="30" height="5" rx="2"/><rect x="120" y="512" width="30" height="5" rx="2"/></g>
+<g fill="#8d97ab"><path d="M95 546l-8 13h16z"/><path d="M135 559l-8-13h16z"/></g>
+<g fill="#e8edf5" opacity=".75"><rect x="240" y="52" width="50" height="6"/><rect x="240" y="62" width="50" height="6"/><rect x="240" y="72" width="50" height="6"/><rect x="240" y="82" width="50" height="6"/></g>
+<text x="265" y="40" fill="#8d97ab" font-size="15" text-anchor="middle">Crossing line</text>
+<rect x="200" y="130" width="100" height="455" rx="6" fill="#7d2b30"/><text transform="translate(256 358) rotate(-90)" fill="#f4d2d4" font-size="22" font-weight="700" text-anchor="middle">FOM &amp; FOC</text>
+<rect x="330" y="130" width="95" height="455" rx="6" fill="#8a6a00"/><text transform="translate(383 358) rotate(-90)" fill="#fff0b8" font-size="22" font-weight="700" text-anchor="middle">FOE</text>
+<path d="M425 130H545V330H585V365M585 440V520H425" fill="none" stroke="#56627e" stroke-width="3" stroke-linejoin="round"/>
+<rect x="450" y="150" width="80" height="120" rx="6" fill="#6b3b4a"/><text x="490" y="216" fill="#f3cfda" font-size="18" text-anchor="middle">Temple</text>
+<g fill="#8d97ab" font-size="16"><text x="26" y="128">Zone B</text><text x="158" y="290">Zone A</text><text x="456" y="544">Zone C</text><text x="112" y="486" text-anchor="end">Entrance</text><text x="118" y="486">Exit</text></g>
+<g id="slots"></g><g id="routes"></g><g id="cars"></g>
+</svg>
+<div id="side">
+<div id="banner"><b id="bt">Spaces available</b><span id="bs"></span></div>
+<div class="tiles"><div class="tile"><b id="nf" style="color:#3ddc97">9</b><span>Free</span></div><div class="tile"><b id="nr" style="color:#ffb020">0</b><span>Reserved</span></div><div class="tile"><b id="no" style="color:#ff5c5c">0</b><span>Occupied</span></div></div>
+<div id="zones"></div>
+<div id="card"><b>Waiting for the next car</b><span>Route and slot appear here.</span></div>
+</div></div></div></div>
+<script>
+(function(){
+var NS='http://www.w3.org/2000/svg',$=function(i){return document.getElementById(i)},DEMO=+new URLSearchParams(location.search).get('demo')||0;
+var ZN={A:[1,2,3],B:[4,5,6],C:[7,8,9]},SL={},st={},parked={},drv={},seen=null,timer=null,off=false,HOLD=15000;
+function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function x(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+[[1,158,300,'A'],[2,158,330,'A'],[3,158,360,'A'],[4,26,140,'B'],[5,26,170,'B'],[6,26,200,'B']].forEach(function(a){SL[a[0]]={x:a[1],y:a[2],w:36,h:24,z:a[3]}});
+[[7,455],[8,497],[9,539]].forEach(function(a){SL[a[0]]={x:a[1],y:450,w:36,h:42,z:'C'}});
+for(var n=1;n<=9;n++){var s=SL[n];s.cx=s.x+s.w/2;s.cy=s.y+s.h/2;st[n]=(n==1||n==7)?'held':'free';
+ s.r=el('rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:5,'class':'s'},$('slots'));
+ el('text',{x:s.cx,y:s.cy+6,'text-anchor':'middle',fill:'#e8edf5','font-size':17,'font-weight':700},$('slots')).textContent=n}
+function hd(z){return z=='A'?0:z=='B'?180:-90}
+function mk(){var g=el('g',{},$('cars'));el('rect',{x:-14,y:-8,width:28,height:16,rx:5,fill:'#e8f1ff'},g);el('rect',{x:3,y:-6,width:7,height:12,rx:2,fill:'#33415c'},g);return g}
+function put(g,px,py,a){g.setAttribute('transform','translate('+px+' '+py+') rotate('+a+')')}
+function rd(P){var d='M'+P[0];for(var i=1;i<P.length-1;i++){var a=P[i-1],b=P[i],c=P[i+1],l1=Math.hypot(b[0]-a[0],b[1]-a[1]),l2=Math.hypot(c[0]-b[0],c[1]-b[1]),r=Math.min(24,l1/2,l2/2);
+ d+=' L'+(b[0]-(b[0]-a[0])/l1*r)+','+(b[1]-(b[1]-a[1])/l1*r)+' Q'+b+' '+(b[0]+(c[0]-b[0])/l2*r)+','+(b[1]+(c[1]-b[1])/l2*r)}return d+' L'+P[P.length-1]}
+function inP(n){var s=SL[n],P=[[95,600]];if(s.z=='C')P.push([95,70],[622,70],[622,405],[s.cx,405],[s.cx,s.cy]);else P.push([95,s.cy],[s.cx,s.cy]);return P}
+function outP(n){var s=SL[n],P=[[s.cx,s.cy]];if(s.z=='C')P.push([s.cx,405],[622,405],[622,70],[135,70],[135,600]);else P.push([135,s.cy],[135,600]);return P}
+function drive(P,g,line,done){var d=rd(P),b=line?el('path',{d:d,fill:'none',stroke:'#4da3ff','stroke-width':4,opacity:.3,'stroke-dasharray':'2 9','stroke-linecap':'round'},$('routes')):null,
+ p=el('path',{d:d,fill:'none',stroke:line?'#4da3ff':'none','stroke-width':6,'stroke-linecap':'round'},$('routes')),L=p.getTotalLength(),dur=1200+L*3.4,t0=null;
+ function f(ts){if(t0===null)t0=ts;var u=Math.min(1,(ts-t0)/dur),e=.5-.5*Math.cos(Math.PI*u),a=p.getPointAtLength(e*L),c=p.getPointAtLength(Math.min(L,e*L+2));
+  put(g,a.x,a.y,Math.atan2(c.y-a.y,c.x-a.x)*180/Math.PI);p.setAttribute('stroke-dasharray',e*L+' '+L);
+  if(u<1)requestAnimationFrame(f);else{if(b)b.remove();p.remove();done()}}
+ p.setAttribute('stroke-dasharray','0 '+L);requestAnimationFrame(f)}
+function paint(){var c={free:0,held:0,reserved:0,occupied:0},C={free:'#3ddc97',held:'#9b8cff',reserved:'#ffb020',occupied:'#ff5c5c'};
+ for(var n=1;n<=9;n++){c[st[n]]++;SL[n].r.setAttribute('class','s '+(st[n]=='free'?'':st[n])+(drv[n]?' target':''))}
+ $('nf').textContent=c.free;$('nr').textContent=c.reserved;$('no').textContent=c.occupied;
+ var full=c.free==0;$('banner').className=off?'warn':full?'full':'';
+ $('bt').textContent=off?'Sensors offline':full?'Parking full':'Spaces available';
+ $('bs').textContent=off?'Showing the last known slots':full?'Please try again later':c.free+' of 7 slots free';
+ var h='';for(var z in ZN){var f=0,d='';ZN[z].forEach(function(n){if(st[n]=='free')f++;d+='<i style="background:'+C[st[n]]+'"></i>'});h+='<div class="zone">Zone '+z+' '+d+'<em>'+f+' free</em></div>'}
+ var T={held:'Kept free',reserved:'On the way',occupied:'Parked'};
+ [[1,'FOC'],[7,'FOE']].forEach(function(a){h+='<div class="zone" style="color:#cfc8ff"><i style="background:'+C[st[a[0]]]+'"></i>Dean '+a[1]+', slot '+a[0]+'<em>'+T[st[a[0]]]+'</em></div>'});
+ $('zones').innerHTML=h}
+function idle(){$('card').className='';$('card').innerHTML='<b>Waiting for the next car</b><span>Route and slot appear here.</span>'}
+function card(n,name,plate){var c=$('card');c.className='on';c.innerHTML='<b>Welcome, '+x(name)+'</b><strong>Slot '+n+', Zone '+SL[n].z+'</strong><span>'+(plate?x(plate)+'. ':'')+'Follow the blue route on the map.</span>';clearTimeout(timer);timer=setTimeout(idle,HOLD)}
+function park(n,g){drv[n]=0;parked[n]=g;put(g,SL[n].cx,SL[n].cy,hd(SL[n].z));paint()}
+function play(e){var n=e.slot,g;
+ if(e.type=='entry'){drv[n]=1;g=mk();card(n,e.name,e.plate);paint();drive(inP(n),g,1,function(){park(n,g);if(DEMO)setTimeout(function(){st[n]='occupied';paint()},1400)})}
+ else if(e.type=='exit'){g=parked[n]||mk();parked[n]=null;drv[n]=1;paint();drive(outP(n),g,0,function(){drv[n]=0;g.remove();paint()})}
+ else if(e.type=='correct'){var a=SL[e.from],b=SL[e.to];g=parked[e.from]||mk();parked[e.from]=null;drv[e.to]=1;paint();drive([[a.cx,a.cy],[b.cx,b.cy]],g,0,function(){park(e.to,g)})}}
+function sync(){for(var n=1;n<=9;n++){if(drv[n])continue;if(st[n]=='occupied'&&!parked[n]){var g=mk();put(g,SL[n].cx,SL[n].cy,hd(SL[n].z));parked[n]=g}else if(st[n]!='occupied'&&parked[n]){parked[n].remove();parked[n]=null}}}
+function poll(){fetch('/api/display'+(seen===null?'':'?since='+seen),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+ off=!d.sensors_online;for(var k in d.slots)st[k]=d.slots[k];if(seen!==null)d.events.forEach(play);seen=d.last_id;sync();paint()}).catch(function(){off=true;paint()})}
+function fit(){var k=Math.min(1,window.innerWidth/1024);$('wrap').style.transform='scale('+k+')';$('fit').style.width=1024*k+'px';$('fit').style.height=600*k+'px'}
+window.addEventListener('resize',fit);fit();paint();
+if(DEMO&&SL[DEMO]){st[DEMO]='reserved';paint();setTimeout(function(){play({type:'entry',slot:DEMO,name:DEMO==1?'Dean of FOC':DEMO==7?'Dean of FOE':'Dr. Perera',plate:'CAB 1234'})},400)}
+else{poll();setInterval(poll,1000)}
+})();
+</script>
+</body>
+</html>
