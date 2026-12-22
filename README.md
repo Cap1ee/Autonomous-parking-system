@@ -133,6 +133,6 @@ For a manual test with a disposable database, run `python3 sensors/sensor_bridge
 | [dashboard/](dashboard/) | Flask app, database setup, templates and static assets |
 | [display/](display/) | Driver guidance page and standalone mock and live servers |
 | [migrate_db.py](migrate_db.py) | Migration support for the earlier slot layout |
-| [legacy/](legacy/) and [docs/snapshots/](docs/snapshots/) | Previous gate implementation and development snapshots |
+| [legacy/](legacy/) | Previous gate implementation |
 
 For the nine-space build, use [dashboard/app.py](dashboard/app.py) and [dashboard/setup_db.py](dashboard/setup_db.py). The root `app.py`, `flask_*.html`, camera-based occupancy scripts and setup files in `database/` belong to earlier experiments.
